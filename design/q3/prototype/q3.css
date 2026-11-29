@@ -55,8 +55,11 @@ h3{font-size:14px;margin:0 0 4px}
 
 .defs details{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 16px;margin:8px 0 28px}
 .defs summary{cursor:pointer;font-weight:600}
-.def-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 22px;margin-top:12px}
+.def-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 22px;margin-top:12px}
 .def-grid p{margin:0;font-size:13.5px;color:var(--ink2)}
+.def-context{grid-column:1/-1;border-top:1px solid var(--grid);padding-top:14px}
+@media (max-width:1000px){.def-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.def-grid{grid-template-columns:minmax(0,1fr)}}
 
 .block{border-top:1px solid var(--axis);padding-top:22px;margin-top:30px}
 .block-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
