@@ -1,7 +1,7 @@
 # Q3 设计说明：OW 受助时长与地区差异 / Q3 Design Rationale: OW Assistance Duration and Regional Differences
 
-状态：可运行原型 v2，2026-11-12。v2 只改了图 2：热力图换成比例符号地图 + 悬停分析卡片，其余视图沿用 v1。网站文字为英文；本说明中英双语。
-Status: working prototype v2, 2026-11-12. v2 changes only Figure 2: the heatmap is replaced by a proportional-symbol map with a hover analysis card; all other views are kept from v1. Website copy is in English; this document is bilingual.
+状态：可运行原型 **v3**，2026-11-28（改动见 **§13**）。v3 = 小组选定的额外版本 A（浮雕方格）作为图 2a + 失业率图 5，并按组员评审修改；v2 存档在 [archive/q3-prototype_2026-11-28_v2/](archive/q3-prototype_2026-11-28_v2/README.md)。§1–§10 写的是 v2（图 2a 为比例符号地图、有图 4），§11–§12 是 v3 所合并的两个额外版本。网站文字为英文；本说明中英双语。
+Status: working prototype **v3**, 2026-11-28 (changes in **§13**): the group's chosen extra version A (relief tiles) as Figure 2a plus the unemployment Figure 5, revised after the group review; v2 is archived. §1–§10 describe v2, §11–§12 the two extra versions merged into v3. Website copy is in English; this document is bilingual.
 
 - 原型 / Prototype: [prototype/index.html](prototype/index.html)（运行方法见 [README](README.md) / see the README to run it）
 - 截图 / Screenshots: [screenshots/](screenshots/)
@@ -361,3 +361,28 @@ Status: two parallel extra versions; v2 is unchanged. A teammate proposed a "one
 - **形状切换（2026-11-26 追加）/ Shape switch**：负责人要求两个方块版本也能画出地图边界。两个页面都加了 "Shape" 开关（A：Tiles / Map；B：Treemap / Map，URL `shape=map`）。Map 时每个 CMA 画成 2021 年人口普查边界（Part 3 的投影，简化约 1.2 个单位），北向朝上的平行倾斜视图（同 Q2 的 K、N），只画面向读者的墙，按最靠前一点由后往前画；Thunder Bay 放在西北角的框里。A 中低于全省的地区画成陷进陆地的坑（底面在 −深度，只画北侧内墙，裁剪到开口）；B 的高度、全省虚线和颜色不变，但底面变成地理大小，所以底面 × 高度不再是长期案件数（图注写明）。默认仍是方格 / 树图。/ Both pages gained a Shape switch to draw the real CMA boundaries (north up, tilted); A's lower CMAs become pits; in B the footprint then shows location only.
 - **自检**：浏览器检查（[tools/check_q3_blocks.py](../../tools/check_q3_blocks.py)）每个版本 13 项，**2 × 13 = 26 项全部通过**（加入地图形状后的数字；第一轮是 2 × 12 = 24 项）：18 种版面（3 宽度 × 2 主题 × 方格或树图、俯视、地图形状）无横向滚动、无控制台错误、图 2a 文字不重叠不出界；图 2a 以外与 v2 逐字相同（5 个状态，其中 1 个是地图形状）；悬停预览和描边、点击（卡片、图 3、图 4 跟随）、键盘到达 15 块、四个旋转方向的画家算法顺序、俯视、切换时期、地图形状（15 个边界由后往前、旋转后仍正确、悬停预览）、手机点按。数字复核（[tools/verify_q3_blocks.py](../../tools/verify_q3_blocks.py)，只用标准库）从 CSV 重算 13 个状态（5 个预设时期、自定义 2015 Q1 – 2019 Q4、俯视、旋转、点击切换时期，以及 4 个地图形状状态）中每块的占比、全省值、差值、颜色级别、平均案件数、排名、无障碍标签、可见标签和时期文字，并检查高度同一比例、B（树图形状）的面积与案件数严格成比例：**A 442 项、B 451 项，0 处不一致**（第一轮 9 个状态时是 306 / 315 项）；篡改测试（改一块的差值）被抓到。
 - **局限**：A 不再显示案件规模（在卡片和图 3）；B 中几个 pp 的差相对整块高度很小（靠虚线和颜色），地理简化成四组；高度站在不同位置，读得比同一坐标轴粗；没有读者测试。
+
+## 13. v3：小组评审后的合并版本（2026-11-28）/ v3: merged version after the group review
+
+**来源 / Origin**：组员选定额外版本 A（§12，浮雕方格）作为图 2a，并提出 5 条修改（序号对应组员的截图）。v3 由 v2 + 额外版本 A + 失业率额外版本（§11）三方合并（`git merge-file`，只有文件头、末尾追加的样式和三行 HTML 冲突），再做下面的修改。合并前按版本规则把 v2 存档到 [archive/q3-prototype_2026-11-28_v2/](archive/q3-prototype_2026-11-28_v2/README.md)（tag `q3-v2` 指向 `a336f1a`）。代码里 `UR:` 标出失业率部分，`V3:` 标出评审改动。
+v3 merges v2, extra version A and the unemployment extra version, then applies the five review changes; v2 was archived first.
+
+| # | 组员意见 / Request | v3 的做法 / What v3 does |
+| --- | --- | --- |
+| 1 | 用浮雕方格作为图 2a，并改卡片里小 CMA 提示的措辞 / Use relief tiles as Figure 2a; reword the small-CMA note | 图 2a 与额外版本 A 相同（等大方格、底板 = 全省、高出/下沉 = 差值，可切换顶视、旋转、地图形状）。提示改为 "Smaller CMAs may experience greater quarter-to-quarter fluctuations, so single-quarter rankings should be interpreted with caution."（仍在平均案件数 < 3,000 时显示）/ Figure 2a as in version A; the note uses the requested wording (still shown below 3,000 average cases) |
+| 2 | 图 3 也涂上 2a 的颜色 / Colour Figure 3 like Figure 2a | 点的颜色 = 图 2a 顶面颜色，用同一个函数 `divColor(长期占比 − 全省)`、同一套 5 级（±2 / ±6 pp），所以两图逐个 CMA 一致（浏览器中核对 15/15）。选中的 CMA 用更大的点 + 深色描边，而不是选中色，这样它的分级颜色仍可见；所有点加 1px 描边，使深色主题下"相差 2 pp 以内"的灰点不会消失。全省线改为虚线（按组员示意图）。/ Same function and classes as Figure 2a (15/15 match checked); the selected CMA gets a larger dot and dark ring so its class colour stays visible; Ontario line dashed |
+| 3 | 删掉图 4（与图 2b 卡片重复）/ Remove Figure 4 | 删去图 4 及其按钮、URL 参数 `detail`、联动高亮；图 3 改为整行宽。图 2b 卡片里已有该 CMA 每季度与全省之差的小图，覆盖图 4 的主要信息；"Full duration mix"视图随之去掉。/ Removed with its controls, the `detail` parameter and linking; Figure 3 is full width. The card's sparkline covers the main content; the full-duration-mix view is gone |
+| 4 | 按示意图改图 5 的文字和版面 / Re-lay out Figure 5 after the mock-up | 小节标题与导语按示意图；左边图 5 散点图（原 5a，交互不变），图注按示意图改写；右边 "How stable is the relationship?"：三个疫情时期的 Spearman 等级相关（数值、时期、−1…+1 条形），下方 Takeaway 框，文字按三个时期的符号是否一致自动生成。原图 5b（选中 CMA 的失业率走势）不在示意图中，删去。/ Section title and intro from the mock-up; scatter left; rank correlation per period and a computed takeaway right; the old Figure 5b is dropped |
+| 5 | 第 3 步文字 / Step 3 wording | "The data support" 加一条（相关方向随时期变化，括号里给出三个相关系数）；"The data do not show" 加 "Whether local unemployment causes changes in long-term OW case shares."（替换合并版本中意思相同的一条）；第三张卡片标题改为 "Priorities for further policy investigation"，加一条 "Why some CMAs, such as Peterborough, have high long-term OW case shares despite relatively low unemployment rates"；Source 行改为示意图的写法（保留 StatCan 表链接）。/ Bullets and headings as requested; source line shortened |
+
+**与示意图不同的地方 / Where v3 differs from the mock-up**
+- **疫情前的时期**：示意图写 2003 Q2 – 2019 Q4，但失业率数据从 2011 年 1 月开始，相关系数实际只用 **2011 Q1 – 2019 Q4**（36 个季度）。页面显示的区间由代码生成，并在面板下方说明。/ The mock-up's "2003 Q2 – 2019 Q4" is wrong for unemployment (data start Jan 2011); the page shows 2011 Q1 – 2019 Q4.
+- **相关系数条形不用蓝 / 橙**：位置已经表示正负；蓝和橙在全站代表 OW / ODSP（Part 1），青绿 ↔ 紫代表"与全省之差"，所以条形用中性墨色，选中时期所在行加底色。/ Neutral bars instead of blue/orange: position already shows the sign, and blue/orange mean OW/ODSP elsewhere on the site.
+- **散点图跟随所选时期**：示意图是疫情后；v3 与第 2 步其他视图一样跟随时期选择器（默认就是疫情后，所以默认画面与示意图相同）。相关系数面板固定显示三个疫情时期；选了其他时期时，面板下方另给该时期的值。/ The scatter follows the period selector (default = after the pandemic, matching the mock-up); the panel always shows the three fixed periods.
+- **Peterborough 那一条由数据生成**：条件 = 疫情后高于全省至少 2 pp（图 2a 的两个"higher"级）且失业率在 15 个 CMA 中最低的三分之一（排名 11–15，1 = 最高），例子取其中长期占比最高者。当前数据：Peterborough 59.0%（15 个中最高），失业率 5.8%（倒数第三）。括号里写出这些数字，数据变了文字会跟着变。/ The Peterborough bullet is computed (≥ 2 pp above Ontario and unemployment in the lowest third after the pandemic).
+
+**数字 / Numbers**：三个相关系数（+0.44、+0.14、−0.44）、Peterborough 的长期占比与失业率排名，与失业率版本中已用标准库独立复核的结果相同（§11，299 项 0 处不一致），计算代码未改。/ Same values and unchanged code as the independently checked unemployment version.
+
+**检查 / Checks（2026-11-28）**：1360 px 浅色、深色无头 Edge 整页截图，控制台无错误；400 px 无横向滚动，图 5 两栏变一栏；图 3 与图 2a 颜色 15/15 一致；悬停图 5 的点 → 卡片预览 + 图 3 高亮，点击 → 方块、图 3、图 5 同步选中；五个预设时期和 2005–2009（无失业率数据）都正常显示。没有重做读者测试，也没有重跑 `unemployment-prototype/verify_browser.py`（它针对旧页面）。/ Full-page renders, no console errors, no horizontal scroll at 400 px, colour match, linked hover/selection and all periods checked; no reader test.
+
+**截图 / Screenshots**：`screenshots/desktop-{light,dark}.png`、`mobile-{light,dark}.png` 已更新为 v3；v2 专用的四张截图（悬停 Toronto、手机点按 Ottawa、占比状态图）只保留在 v2 存档里。/ Main screenshots updated; v2-only screenshots live in the v2 archive.
