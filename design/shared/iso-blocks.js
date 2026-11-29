@@ -116,11 +116,11 @@ window.Iso = (() => {
     return pts.filter((p, i) => keep[i]);
   }
   function mapGround(features, ids, W0 = 1000, filled = null) {
-    const box = filled?.outline ?? boxPoints(...MAIN_BOX);
-    const proj = d3.geoConicConformal().parallels([43, 46.5]).rotate([filled ? 85 : 79.7, 0]).fitWidth(W0, box);
-    const b = d3.geoPath(proj).bounds(box), insetBand = filled ? 0.15 * W0 : 0;
-    proj.translate([proj.translate()[0] - b[0][0], proj.translate()[1] - b[0][1] + insetBand]);
-    const H0 = b[1][1] - b[0][1] + insetBand; proj.clipExtent([[0, 0], [W0, H0]]);
+    const box = boxPoints(...MAIN_BOX);
+    const proj = d3.geoConicConformal().parallels([43, 46.5]).rotate([79.7, 0]).fitWidth(W0, box);
+    const b = d3.geoPath(proj).bounds(box);
+    proj.translate([proj.translate()[0] - b[0][0], proj.translate()[1] - b[0][1]]);
+    const H0 = b[1][1] - b[0][1]; proj.clipExtent([[0, 0], [W0, H0]]);
     const feats = new Map(features.map(f => [f.properties.cma_code, f]));
     const cells = new Map(filled?.cells.features.map(f => [f.properties.cma_code, f]));
     const tbBox = { x: 0.012 * W0, y: 0.012 * W0, w: 0.15 * W0, h: 0.12 * W0 }, m = 0.012 * W0;

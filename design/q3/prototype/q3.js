@@ -668,7 +668,7 @@
     const filled = S.shape === "filled";
     if (!grounds.has(S.shape)) {
       grounds.set(S.shape, Iso.mapGround(GEOJ.features, st.map(d => d.code), 1000,
-        filled ? { outline: OUTLINE, cells: FILLED_CELLS } : null));
+        filled ? { cells: FILLED_CELLS } : null));
     }
     const GM = grounds.get(S.shape);
     const T = Iso.turnShapes(GM, S.turn), zfull = top ? 0 : (REL ? 0.11 : 0.15) * (w - 2 * pad), kz = zfull / (REL ? DIFF_MAX : SHARE_MAX);
