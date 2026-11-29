@@ -743,7 +743,7 @@
     lab.append("tspan").attr("class", "v").attr("x", d => d.lx[0]).attr("dy", "1.15em").text(d => (REL ? pp(d.diff) : pct(d.share)));
     declutter([...svg.selectAll(".ruler text, .northa text, text.tblbl").nodes(), ...lab.nodes()], 1);
     if (filled) {
-      // Place the inset in a separate band above the main map.
+      // Keep Thunder Bay beside the main map's upper-left edge, below the height key.
       const inset = svg.append("g").attr("class", "tb-inset");
       const tbLabel = lab.filter(d => d.tb).style("display", null);
       for (const node of [
@@ -751,12 +751,13 @@
         tbLabel.node(), svg.select(".tblbl").node(),
       ]) inset.node().appendChild(node);
       const box = inset.node().getBBox();
-      const insetTop = n && !top ? pad + d3.max(svg.selectAll(".ruler, .northa").nodes(),
-        node => { const b = node.getBBox(); return b.y + b.height; }) : pad;
-      const dx = w - pad - box.x - box.width, dy = insetTop - box.y;
+      const mainTop = d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
+      const keyBottom = top ? 0 : d3.max(svg.selectAll(".ruler, .northa").nodes(),
+        node => { const b = node.getBBox(); return b.y + b.height; });
+      const insetTop = Math.max(pad + keyBottom, mainTop - box.height - 12);
+      const dx = pad - box.x, dy = insetTop - box.y;
       inset.attr("transform", `translate(${dx},${dy})`);
       const mainParts = svg.selectAll(".map-ground, .blocks, .labels, .outl");
-      const mainTop = d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
       const shift = Math.max(0, insetTop + box.height + 12 - mainTop);
       if (shift) {
         const main = svg.insert("g", ".tb-inset").attr("transform", `translate(0,${shift})`);
