@@ -545,6 +545,7 @@
       const ottawa = base.boxes.find(b => b.id === "505");
       ottawa.u0 -= 1;
       ottawa.u1 -= 1;
+      base.W = Math.ceil(d3.max(base.boxes, b => b.u1));
     }
     const T = Iso.turn(base.boxes, S.turn, base.W, base.H), TG = base.groups ? Iso.turn(base.groups, S.turn, base.W, base.H).list : [];
     const k0 = (w - 2 * pad) / ((T.W + T.H) * Iso.C30), zfull = top ? 0 : (REL ? 0.9 : 0.24) * k0, RB = REL || top ? 0 : 74; // RB: scale band above a treemap
