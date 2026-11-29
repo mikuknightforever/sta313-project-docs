@@ -742,7 +742,22 @@
     lab.append("tspan").attr("x", d => d.lx[0]).attr("dy", "-0.2em").text(d => shortName(d.code));
     lab.append("tspan").attr("class", "v").attr("x", d => d.lx[0]).attr("dy", "1.15em").text(d => (REL ? pp(d.diff) : pct(d.share)));
     declutter([...svg.selectAll(".ruler text, .northa text, text.tblbl").nodes(), ...lab.nodes()], 1);
-    wire(gb, per);
+    if (filled) {
+      // Keep the inset above the enlarged main-map regions, including their raised walls.
+      const inset = svg.append("g").attr("class", "tb-inset");
+      const tbLabel = lab.filter(d => d.tb).style("display", null);
+      for (const node of [
+        svg.select(".tbbox").node(), gb.select('g.blk[data-code="595"]').node(),
+        tbLabel.node(), svg.select(".tblbl").node(),
+      ]) inset.node().appendChild(node);
+      const box = inset.node().getBBox();
+      inset.insert("rect", ":first-child")
+        .attr("x", box.x - 5).attr("y", box.y - 5)
+        .attr("width", box.width + 10).attr("height", box.height + 10)
+        .attr("fill", "var(--surface)");
+      svg.selectAll(".outl").raise();
+    }
+    wire(svg, per);
     document.getElementById("f2Period").textContent = per;
     renderMapLegend();
   }
