@@ -1,7 +1,7 @@
 # Q3 原型 / Q3 Prototype
 
-OW 受助时长与地区差异的可视化原型。设计理由见 [Q3_DESIGN.md](Q3_DESIGN.md)。
-Prototype for OW assistance duration and regional differences. See [Q3_DESIGN.md](Q3_DESIGN.md) for the rationale.
+OW 受助时长与地区差异的可视化原型，当前为 **v3**（2026-11-28）：图 2a 浮雕方格 + 分析卡片，图 3 按 2a 颜色上色，图 5 失业率背景检查，第 3 步结论。设计理由见 [Q3_DESIGN.md](Q3_DESIGN.md)（v3 改动在 §13）。
+Prototype for OW assistance duration and regional differences, now **v3** (2026-11-28): relief-tile Figure 2a with the analysis card, Figure 3 coloured like 2a, the Figure 5 unemployment check and Step 3. See [Q3_DESIGN.md](Q3_DESIGN.md) (v3 changes in §13).
 
 ## 运行 / Run
 
@@ -30,27 +30,26 @@ URL 参数可以直接打开某个状态 / URL parameters open a specific state:
 | `iso` | `moa19`, `moa1318`, `moa512`, `moa04` |
 | `period` | `latest`, `post`, `during`, `pre`, `all` |
 | `cma` | CMA 编码 / code, e.g. `535` |
-| `detail` | `share`, `mix` |
+| `view`, `turn`, `shape` | 图 2a：`view=top`（顶视）、`turn=0–3`（旋转 90° 的次数）、`shape=map`（CMA 边界）/ Figure 2a: top view, quarter turns, boundary shapes |
 | `sort` | `share`, `cases`, `name` |
 | `from`, `to` | 自定义季度范围（覆盖 `period`）/ custom quarter range (overrides `period`), e.g. `from=2015Q1&to=2019Q4` |
 
-`period`、`from`/`to` 同时作用于第 2 步的地图（图 2a）、分析卡片（图 2b）、图 3 和图 4。
-`period` and `from`/`to` drive every Step 2 view: the map (Figure 2a), the analysis card (Figure 2b), Figure 3 and Figure 4.
+`period`、`from`/`to` 同时作用于第 2 步的方块（图 2a）、分析卡片（图 2b）、图 3 和图 5 散点图（图 5 右侧的相关系数固定显示三个疫情时期）。
+`period` and `from`/`to` drive every Step 2 view: the blocks (Figure 2a), the card (2b), Figure 3 and the Figure 5 scatter (the correlation panel always shows the three pandemic periods).
 
 例 / Examples:
-- `index.html?period=during&cma=535&mode=share&iso=moa19&detail=mix`
+- `index.html?period=during&cma=535&mode=share&iso=moa19&view=top`
 - `index.html?from=2015Q1&to=2019Q4&cma=550`
 
 ## 文件 / Files
 
-- `prototype/index.html`、`q3.css`、`q3.js`：原型 / the prototype
+- `prototype/index.html`、`q3.css`、`q3.js`：原型（v3）；另外读取全站方块几何 [`../shared/iso-blocks.js`](../shared/iso-blocks.js) 和失业率数据 [`data/`](data/README.md) / the prototype (v3), plus the shared block geometry and the unemployment data
 - `prototype/_frame.html`：把页面放进 400px 宽的框里，便于在桌面浏览器里预览手机布局 / wraps the page in a 400px frame to preview the phone layout in a desktop browser
 - `screenshots/`：/ screenshots:
   - `desktop-light.png`、`desktop-dark.png`：1360px 全页 / full page at 1360px
   - `mobile-light.png`、`mobile-dark.png`：400px 全页 / full page at 400px
-  - `hover-toronto-light.png`：鼠标悬停 Toronto 时的图 2（卡片预览 + 联动高亮）/ Figure 2 while hovering Toronto (card preview and linked highlight)
-  - `mobile-tap-ottawa-light.png`：手机点按 Ottawa 后的图 2 / Figure 2 after tapping Ottawa on a phone
-  - `state-share-pandemic-light.png`、`state-share-pandemic-dark.png`：占比模式、仅 19+、疫情期、Toronto、完整构成 / share mode, 19+ only, pandemic period, Toronto, full mix
+  - 以上四张为 v3（2026-11-28）；v2 的截图（含悬停 Toronto、手机点按 Ottawa、占比状态图）在 [v2 存档](archive/q3-prototype_2026-11-28_v2/screenshots/) / these four are v3; v2's screenshots are in the v2 archive
+  - `blocks-a-*`、`blocks-b-*`：额外版本 A、B / extra versions A and B
 
 ## 版本 / Versions
 
@@ -59,10 +58,11 @@ URL 参数可以直接打开某个状态 / URL parameters open a specific state:
 **Versioning rule (applies to Q1, Q2 and Q3)**: the current working version always lives at a stable path (e.g. `design/q3/prototype/`). A **major version** is a clear change in view form, encoding, page structure or narrative; bug fixes, wording and spacing do not count. Before starting a new major version, copy the current one to `archive/<task>_<YYYY-MM-DD>_v<N>/` and add an annotated tag (`q1-v1`, `q2-v1`, `q3-v1`, …), then start editing; inside an archive, only relative paths and a one-line archive banner may change.
 
 - v1（`55e5870`，tag `q3-v1`）：图 2 为 CMA × 季度热力图。可运行存档 / runnable archive: [archive/q3-prototype_2026-11-12_v1/](archive/q3-prototype_2026-11-12_v1/README.md)。/ Figure 2 was a CMA × quarter heatmap.
-- v2（`a336f1a`，tag `q3-v2`，当前 / current）：图 2 改为比例符号地图 + 悬停分析卡片，时期刷选移到第 2 步顶部。/ Figure 2 is a proportional-symbol map with a hover analysis card; the period brush moved to the top of Step 2.
+- v2（`a336f1a`，tag `q3-v2`）：可运行存档 / runnable archive: [archive/q3-prototype_2026-11-28_v2/](archive/q3-prototype_2026-11-28_v2/README.md)。图 2 改为比例符号地图 + 悬停分析卡片，时期刷选移到第 2 步顶部。/ Figure 2 is a proportional-symbol map with a hover analysis card; the period brush moved to the top of Step 2.
+- **v3（2026-11-28，当前 / current，[prototype/](prototype/index.html)）**：小组选定额外版本 A 作为图 2a，合并失业率版本，再按组员评审修改：卡片提示措辞、图 3 按 2a 上色、删去图 4、图 5 按示意图重排（散点 + 三个时期的 Spearman + Takeaway，删去原 5b）、第 3 步文字。详见 [Q3_DESIGN.md §13](Q3_DESIGN.md)。/ The group chose extra version A for Figure 2a; merged with the unemployment version and revised after review. See §13.
 - 版本索引 / Version index: [archive/README.md](archive/README.md)
 
-**额外版本（并列，不替换当前版本）/ Extra version (parallel, does not replace the current one)**
+**额外版本（并列，保留供对照；A 和失业率版本已并入 v3）/ Extra versions (kept for comparison; A and the unemployment version are merged into v3)**
 
 - [blocks-tiles/](blocks-tiles/index.html)（2026-11-26，**版本 A · 浮雕方格 / relief tiles**）：图 2a 改为等轴测方块（组员提出的形式），其余与 v2 相同。每个 CMA 一块，放在近似地图位置的等大方格上；底板 = 全省长期占比，方块按与全省的差（pp）升高或下陷；顶面颜色 = 同一差值的 5 级（v2 的青绿 ↔ 紫）。可旋转 90°、切换俯视。**形状可切换为地图（Shape → Map）**：每个 CMA 画成 2021 年人口普查边界（北向朝上倾斜，同 Q2 的 K、N），低于全省的地区变成陷进陆地的坑，Thunder Bay 放在西北角；URL 参数 `shape=map`。打开 <http://localhost:8000/design/q3/blocks-tiles/>。/ Figure 2a as relief tiles: blocks rise above or sink into a plate at Ontario's level by the CMA's difference; Shape → Map draws the real CMA boundaries instead.
 - [blocks-treemap/](blocks-treemap/index.html)（2026-11-26，**版本 B · 方块树图 / block treemap**，最接近组员给的例子）：底面积 = 时期内平均 OW 案件数（与 v2 圆面积相同的含义），高度 = 长期占比（从 0 起），每块上的虚线 = 全省占比，顶面颜色 = 与全省的差；底面 × 高度正好是平均长期案件数。**形状可切换为地图（Shape → Map）**：用 2021 年人口普查边界代替树图，高度、虚线和颜色不变，此时底面只表示位置（不再是案件数，底面 × 高度也不再是长期案件数）；URL 参数 `shape=map`。打开 <http://localhost:8000/design/q3/blocks-treemap/>。/ Footprint = average OW cases, height = long-term share, dashed line = Ontario, colour = difference; footprint × height = average long-term cases; Shape → Map uses the real CMA boundaries instead (footprint = location only).
