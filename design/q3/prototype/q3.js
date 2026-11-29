@@ -541,6 +541,11 @@
     if (SHARE_MAX === null) SHARE_MAX = Math.ceil(d3.max(CMA, d => d.share) / 10) * 10;
     const st = rankedStats(S.period.range), by = new Map(st.map(d => [d.code, d])), ids = st.map(d => d.code);
     const base = REL ? Iso.tiles(ids) : Iso.treemap(id => by.get(id).avgCases, 1.6, 1);
+    if (REL) {
+      const ottawa = base.boxes.find(b => b.id === "505");
+      ottawa.u0 -= 1;
+      ottawa.u1 -= 1;
+    }
     const T = Iso.turn(base.boxes, S.turn, base.W, base.H), TG = base.groups ? Iso.turn(base.groups, S.turn, base.W, base.H).list : [];
     const k0 = (w - 2 * pad) / ((T.W + T.H) * Iso.C30), zfull = top ? 0 : (REL ? 0.9 : 0.24) * k0, RB = REL || top ? 0 : 74; // RB: scale band above a treemap
     const kz = zfull / (REL ? DIFF_MAX : SHARE_MAX), z0 = !REL && !top ? SLAB : 0;
