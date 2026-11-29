@@ -115,17 +115,28 @@ window.Iso = (() => {
     while (st.length) { const [a, b] = st.pop(); let mi = -1, md = tol; for (let i = a + 1; i < b; i++) { const d = segDist(pts[i], pts[a], pts[b]); if (d > md) { md = d; mi = i; } } if (mi >= 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
     return pts.filter((p, i) => keep[i]);
   }
-  function mapGround(features, ids, W0 = 1000) {
-    const box = boxPoints(...MAIN_BOX), proj = d3.geoConicConformal().parallels([43, 46.5]).rotate([79.7, 0]).fitWidth(W0, box);
-    const b = d3.geoPath(proj).bounds(box); proj.translate([proj.translate()[0] - b[0][0], proj.translate()[1] - b[0][1]]);
-    const H0 = b[1][1] - b[0][1]; proj.clipExtent([[0, 0], [W0, H0]]);
+  function mapGround(features, ids, W0 = 1000, filled = null) {
+    const box = filled?.outline ?? boxPoints(...MAIN_BOX);
+    const proj = d3.geoConicConformal().parallels([43, 46.5]).rotate([filled ? 85 : 79.7, 0]).fitWidth(W0, box);
+    const b = d3.geoPath(proj).bounds(box), insetBand = filled ? 0.15 * W0 : 0;
+    proj.translate([proj.translate()[0] - b[0][0], proj.translate()[1] - b[0][1] + insetBand]);
+    const H0 = b[1][1] - b[0][1] + insetBand; proj.clipExtent([[0, 0], [W0, H0]]);
     const feats = new Map(features.map(f => [f.properties.cma_code, f]));
+    const cells = new Map(filled?.cells.features.map(f => [f.properties.cma_code, f]));
     const tbBox = { x: 0.012 * W0, y: 0.012 * W0, w: 0.15 * W0, h: 0.12 * W0 }, m = 0.012 * W0;
     const tbProj = d3.geoConicConformal().parallels([44, 52]).rotate([89.3, 0]).fitExtent([[tbBox.x + m, tbBox.y + m], [tbBox.x + tbBox.w - m, tbBox.y + tbBox.h - 2.5 * m]], feats.get(TB));
-    const outer = f => (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).map(poly => poly[0]);
-    const shapes = ids.map(id => { const pr = id === TB ? tbProj : proj;
-      const rings = outer(feats.get(id)).map(r => simplify(r.map(q => pr(q)), 1.2)).filter(r => r.length >= 4 && Math.abs(d3.polygonArea(r)) > 4);
-      return { id, rings, tb: id === TB }; });
+    const polygons = f => f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    const shapes = ids.map(id => {
+      const cell = cells.get(id), pr = id === TB ? tbProj : proj;
+      if (cell) {
+        // Preserve shared borders and interior rings so adjoining footprints meet and lakes stay open.
+        const rings = polygons(cell).flatMap(p => p.map(r => r.map(pr)));
+        return { id, rings, tb: false };
+      }
+      const rings = polygons(feats.get(id)).map(p => simplify(p[0].map(pr), 1.2))
+        .filter(r => r.length >= 4 && Math.abs(d3.polygonArea(r)) > 4);
+      return { id, rings, tb: id === TB };
+    });
     return { W: W0, H: H0, shapes, proj, tbBox };
   }
   // Turn the shapes (and the Thunder Bay box) by k quarter turns inside the W × H ground.

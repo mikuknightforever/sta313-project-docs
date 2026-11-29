@@ -30,7 +30,7 @@ URL 参数可以直接打开某个状态 / URL parameters open a specific state:
 | `iso` | `moa19`, `moa1318`, `moa512`, `moa04` |
 | `period` | `latest`, `post`, `during`, `pre`, `all` |
 | `cma` | CMA 编码 / code, e.g. `535` |
-| `view`, `turn`, `shape` | 图 2a：`view=top`（顶视）、`turn=0–3`（旋转 90° 的次数）、`shape=map`（CMA 边界）/ Figure 2a: top view, quarter turns, boundary shapes |
+| `view`, `turn`, `shape` | 图 2a：`view=top`（顶视）、`turn=0–3`（旋转 90° 的次数）、`shape=map`（CMA 边界）、`shape=filled`（铺满省界的示意分区）/ Figure 2a: top view, quarter turns, CMA boundaries, filled schematic map |
 | `sort` | `share`, `cases`, `name` |
 | `from`, `to` | 自定义季度范围（覆盖 `period`）/ custom quarter range (overrides `period`), e.g. `from=2015Q1&to=2019Q4` |
 
@@ -40,6 +40,11 @@ URL 参数可以直接打开某个状态 / URL parameters open a specific state:
 例 / Examples:
 - `index.html?period=during&cma=535&mode=share&iso=moa19&view=top`
 - `index.html?from=2015Q1&to=2019Q4&cma=550`
+- `index.html?step=2&theme=dark&shape=filled`
+
+[Filled map](prototype/filled-map.geojson) 以 Thunder Bay 以外的 14 个 CMA 的几何中心为种子，在 Ontario MNR Lambert（EPSG:3161）投影下生成 Voronoi 分区，再用仓库的安省陆地轮廓裁切。Thunder Bay 保留独立插图。颜色和高度仅代表各区对应的 CMA。
+
+Filled map clips Voronoi cells around 14 CMA centroids to the Ontario land outline in the repository, using the Ontario MNR Lambert projection (EPSG:3161). Thunder Bay appears in a separate inset. Each region's colour and height describe its named CMA only.
 
 ## 文件 / Files
 

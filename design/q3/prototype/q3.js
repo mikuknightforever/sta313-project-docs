@@ -41,7 +41,7 @@
   const divColor = v => cssVar(DIV_VARS[divIdx(v)]);
 
   const S = { step: 1, mode: "count", iso: null, period: null, cma: null, sort: "share", hover: null, view: "iso", turn: 0, shape: "boxes" };
-  let ONT, CMA, DATES, BY_CMA, NAMES, PERIODS, Q, GEOJ, OUTLINE, MAP = null;
+  let ONT, CMA, DATES, BY_CMA, NAMES, PERIODS, Q, GEOJ, OUTLINE, FILLED_CELLS, MAP = null;
   let UR, URQ, UR_DATES, UR_QDATES; // UR: monthly series per CMA code, quarter lookup, month list, OW quarters with UR for all CMAs
 
   // ---------- load ----------
@@ -66,7 +66,8 @@
     d3.json(GEO + "ont-cma-boundaries.geojson"),
     d3.json(GEO + "ont-province-outline.geojson"),
     d3.csv(UR_FILE),
-  ]).then(([ont, cma, geo, outline, urRows]) => {
+    d3.json("filled-map.geojson"),
+  ]).then(([ont, cma, geo, outline, urRows, filledCells]) => {
     ONT = ont.sort((a, b) => a.date - b.date);
     DATES = ONT.map(d => d.date);
     Q = new Map(ONT.map(d => [d.label, d]));
@@ -83,6 +84,7 @@
       const g = f.geometry; g.coordinates = g.type === "Polygon" ? fix(g.coordinates) : g.coordinates.map(fix);
     }); return fc; };
     GEOJ = rewind(geo); OUTLINE = rewind(outline);
+    FILLED_CELLS = filledCells;
     const missing = [...BY_CMA.keys()].filter(c => !geo.features.some(f => f.properties.cma_code === c));
     if (missing.length) console.error("CMAs without a boundary:", missing);
     // UR: keep only the estimate, seasonally adjusted unemployment rate of the 15 OW CMAs.
@@ -126,7 +128,7 @@
     if (["share", "cases", "name"].includes(U.get("sort"))) { S.sort = U.get("sort"); document.getElementById("sortSel").value = S.sort; }
     if (U.get("view") === "top") S.view = "top";
     if (/^[0-3]$/.test(U.get("turn") || "")) S.turn = +U.get("turn");
-    if (U.get("shape") === "map") S.shape = "map";
+    if (["map", "filled"].includes(U.get("shape"))) S.shape = U.get("shape");
     buildControls();
     renderAll();
     document.body.dataset.ready = "1";
@@ -510,8 +512,8 @@
   //     version K / N), with the same height and colour; the footprint then shows location only.
   const LAYOUT = document.body.dataset.layout === "treemap" ? "treemap" : "tiles", REL = LAYOUT === "tiles";
   const VIEWS = [{ id: "iso", label: "3D" }, { id: "top", label: "Top view" }];
-  const SHAPES = [{ id: "boxes", label: REL ? "Tiles" : "Treemap" }, { id: "map", label: "Map" }];
-  let GM = null;                              // map ground (CMA boundaries), built once
+  const SHAPES = [{ id: "boxes", label: REL ? "Tiles" : "Treemap" }, { id: "map", label: "Map" }, { id: "filled", label: "Filled map" }];
+  const grounds = new Map();                  // map geometry, cached by shape
   const DIFF_MAX = 20;                         // relief scale: ±20 pp (largest single-quarter difference: 16.3 pp)
   let SHARE_MAX = null;                        // treemap scale: 0 – highest quarterly CMA share, rounded up to 10
   const SLAB = 5;                              // base slab (px) under each location group (treemap)
@@ -534,7 +536,7 @@
 
   function renderMap() {
     blockControls();
-    if (S.shape === "map") return renderMapShapes();
+    if (S.shape !== "boxes") return renderMapShapes();
     const w = W("f2map"), n = w < 560, top = S.view === "top", pad = 10;
     if (SHARE_MAX === null) SHARE_MAX = Math.ceil(d3.max(CMA, d => d.share) / 10) * 10;
     const st = rankedStats(S.period.range), by = new Map(st.map(d => [d.code, d])), ids = st.map(d => d.code);
@@ -663,20 +665,35 @@
     const w = W("f2map"), n = w < 560, top = S.view === "top", pad = 10;
     if (SHARE_MAX === null) SHARE_MAX = Math.ceil(d3.max(CMA, d => d.share) / 10) * 10;
     const st = rankedStats(S.period.range), by = new Map(st.map(d => [d.code, d]));
-    if (!GM) GM = Iso.mapGround(GEOJ.features, st.map(d => d.code));
+    const filled = S.shape === "filled";
+    if (!grounds.has(S.shape)) {
+      grounds.set(S.shape, Iso.mapGround(GEOJ.features, st.map(d => d.code), 1000,
+        filled ? { outline: OUTLINE, cells: FILLED_CELLS } : null));
+    }
+    const GM = grounds.get(S.shape);
     const T = Iso.turnShapes(GM, S.turn), zfull = top ? 0 : (REL ? 0.11 : 0.15) * (w - 2 * pad), kz = zfull / (REL ? DIFF_MAX : SHARE_MAX);
     const RB = top ? 0 : 48 + (REL ? 10 : 40) * kz;
     const F = Iso.oblique(T.W, T.H, w, zfull + 18 + RB, pad, 0.62, top), P = F.P, per = periodPhrase(S.period);
     const host = d3.select("#f2map"); host.selectAll("*").remove();
-    const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("role", "group").attr("aria-label", REL
+    const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("role", "group").attr("aria-label", filled
+      ? "Ontario land divided into 14 illustrative areas labelled by CMA, with a separate Thunder Bay inset. Values describe the named CMAs only."
+      : REL
       ? "Relief map of the 15 CMAs, tilted, north up: each CMA rises above or sinks into the land by its difference from Ontario's long-term share."
       : "Map of the 15 CMAs, tilted, north up: each CMA raised to its long-term share, a dashed line at Ontario's share, colour = difference from Ontario.");
     const defs = svg.append("defs");
-    defs.append("clipPath").attr("id", "mclip").append("rect").attr("width", w).attr("height", F.h);
-    svg.append("path").attr("class", "plate").attr("clip-path", "url(#mclip)").attr("d", Iso.landPath(OUTLINE, GM, S.turn, F));
+    if (!filled) {
+      defs.append("clipPath").attr("id", "mclip").append("rect").attr("width", w).attr("height", F.h);
+      svg.append("path").attr("class", "plate").attr("clip-path", "url(#mclip)").attr("d", Iso.landPath(OUTLINE, GM, S.turn, F));
+    }
     const b = T.tbBox; svg.append("path").attr("class", "tbbox").attr("d", poly([P(b.x, b.y), P(b.x + b.w, b.y), P(b.x + b.w, b.y + b.h), P(b.x, b.y + b.h)]));
     const [tlx, tly] = P(b.x + 4, b.y + b.h); svg.append("text").attr("class", "lbl tblbl").attr("x", tlx).attr("y", tly - 4).style("font-size", "10px").text("Thunder Bay (not to position)");
     const nodes = T.shapes.map(s => ({ ...s, code: s.id, ...by.get(s.id) }));
+    if (filled && !top) {
+      // Fill the visible ground between displaced surfaces in the tilted view.
+      svg.append("g").attr("pointer-events", "none").attr("aria-hidden", "true")
+        .selectAll("path").data(nodes.filter(d => !d.tb)).join("path")
+        .attr("d", d => Iso.lid(d, 0, F)).attr("fill", d => Iso.shade(divColor(d.diff), 0.55));
+    }
     const pits = REL && !top ? nodes.filter(d => d.diff < 0) : [], raised = nodes.filter(d => !pits.includes(d));
     const gb = svg.append("g").attr("class", "blocks");
     const draw = d => {
@@ -735,7 +752,10 @@
     lg.append("span").attr("class", "ttl").text("Top colour: long-term share minus Ontario's");
     DIV_VARS.forEach((v, i) => lg.append("span").attr("class", "k").html(`<i style="background:var(${v})"></i>${DIV_LABELS[i]}`));
     lg.append("span").text(S.view === "top" ? "· Top view: heights not drawn" : REL ? "· Height: the same difference (raised = higher, sunk = lower than Ontario)"
-      : `· Height: long-term share · dashed line: Ontario's share · ${S.shape === "map" ? "Shapes: CMA boundaries (location only)" : "Footprint: average OW cases in the period"}`);
+      : "· Height: long-term share · dashed line: Ontario's share");
+    if (!REL && S.view !== "top" && S.shape !== "filled") lg.append("span").text(S.shape === "map"
+      ? "· Shapes: CMA boundaries (location only)" : "· Footprint: average OW cases in the period");
+    if (S.shape === "filled") lg.append("span").text("· Illustrative regions; values describe the named CMAs only. Use Map for census boundaries.");
   }
 
   // Greedy label placement: 12 directions × 6 distances; the closest position that collides with
