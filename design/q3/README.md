@@ -42,9 +42,9 @@ URL 参数可以直接打开某个状态 / URL parameters open a specific state:
 - `index.html?from=2015Q1&to=2019Q4&cma=550`
 - `index.html?step=2&theme=dark&shape=filled`
 
-[Filled map](prototype/filled-map.geojson) 沿用 Map 的投影、显示范围、尺寸及 Thunder Bay 插图位置，以主图 14 个 CMA 的最大多边形中心为种子生成 Voronoi 分区，再裁切到现有主图显示的安省陆地轮廓。颜色和高度仅代表各区对应的 CMA。
+[Filled map](prototype/filled-map.geojson) 沿用 Map 的投影、显示范围和主图比例，以主图 14 个 CMA 的最大多边形中心为种子生成 Voronoi 分区，再裁切到现有主图显示的安省陆地轮廓。Thunder Bay 插图放在主图上方。颜色和高度仅代表各区对应的 CMA。
 
-Filled map uses Map's projection, extent, dimensions and Thunder Bay inset position. Voronoi cells seeded at the centroids of the 14 main-map CMAs' largest polygons are clipped to the Ontario land visible within the existing main map. Each region's colour and height describe its named CMA only.
+Filled map uses Map's projection, extent and main-map scale. Voronoi cells seeded at the centroids of the 14 main-map CMAs' largest polygons are clipped to the Ontario land visible within the existing main map. The Thunder Bay inset sits above the main map. Each region's colour and height describe its named CMA only.
 
 ## 文件 / Files
 

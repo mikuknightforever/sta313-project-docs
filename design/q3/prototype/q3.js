@@ -690,7 +690,7 @@
     const nodes = T.shapes.map(s => ({ ...s, code: s.id, ...by.get(s.id) }));
     if (filled && !top) {
       // Fill the visible ground between displaced surfaces in the tilted view.
-      svg.append("g").attr("pointer-events", "none").attr("aria-hidden", "true")
+      svg.append("g").attr("class", "map-ground").attr("pointer-events", "none").attr("aria-hidden", "true")
         .selectAll("path").data(nodes.filter(d => !d.tb)).join("path")
         .attr("d", d => Iso.lid(d, 0, F)).attr("fill", d => Iso.shade(divColor(d.diff), 0.55));
     }
@@ -743,7 +743,7 @@
     lab.append("tspan").attr("class", "v").attr("x", d => d.lx[0]).attr("dy", "1.15em").text(d => (REL ? pp(d.diff) : pct(d.share)));
     declutter([...svg.selectAll(".ruler text, .northa text, text.tblbl").nodes(), ...lab.nodes()], 1);
     if (filled) {
-      // Keep the inset above the enlarged main-map regions, including their raised walls.
+      // Place the inset in a separate band above the main map.
       const inset = svg.append("g").attr("class", "tb-inset");
       const tbLabel = lab.filter(d => d.tb).style("display", null);
       for (const node of [
@@ -751,11 +751,23 @@
         tbLabel.node(), svg.select(".tblbl").node(),
       ]) inset.node().appendChild(node);
       const box = inset.node().getBBox();
-      inset.insert("rect", ":first-child")
-        .attr("x", box.x - 5).attr("y", box.y - 5)
-        .attr("width", box.width + 10).attr("height", box.height + 10)
-        .attr("fill", "var(--surface)");
-      svg.selectAll(".outl").raise();
+      const insetTop = n && !top ? pad + d3.max(svg.selectAll(".ruler, .northa").nodes(),
+        node => { const b = node.getBBox(); return b.y + b.height; }) : pad;
+      const dx = w - pad - box.x - box.width, dy = insetTop - box.y;
+      inset.attr("transform", `translate(${dx},${dy})`);
+      const mainParts = svg.selectAll(".map-ground, .blocks, .labels, .outl");
+      const mainTop = d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
+      const shift = Math.max(0, insetTop + box.height + 12 - mainTop);
+      if (shift) {
+        const main = svg.insert("g", ".tb-inset").attr("transform", `translate(0,${shift})`);
+        mainParts.each(function () { main.node().appendChild(this); });
+        svg.attr("height", F.h + shift);
+      }
+      // Both main-map and inset highlights are drawn inside the main-map group.
+      const tb = nodes.find(d => d.tb);
+      inset.select("g.blk").attr("data-outline", Iso.lid(tb, Math.max(0, tb.diff * kz), {
+        P: (x, y, z) => { const p = P(x, y, z); return [p[0] + dx, p[1] + dy - shift]; },
+      }));
     }
     wire(svg, per);
     document.getElementById("f2Period").textContent = per;
