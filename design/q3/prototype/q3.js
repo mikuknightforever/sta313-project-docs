@@ -1036,17 +1036,20 @@
         .attr("aria-label", `${p.lab} the pandemic, ${ovText(p.U.ov)}: Spearman ${sgn2(v)}`);
       row.append("div").attr("class", "rho-lab").html(`${p.lab} the pandemic<span>${ovText(p.U.ov)}</span>`);
       row.append("div").attr("class", "rho-val").text(sgn2(v));
-      // −1 … +1 track; the bar grows from 0, position encodes the sign (no colour for sign)
+            // The bar starts at zero. Position and colour indicate the sign.
       const bar = row.append("div").attr("class", "rho-track").attr("aria-hidden", "true");
-      bar.append("i").attr("class", "rho-bar").style("left", `${50 + Math.min(0, v) * 50}%`).style("width", `${Math.abs(v) * 50}%`);
+      bar.append("i")
+        .attr("class", "rho-bar")
+        .style("left", `${50 + Math.min(0, v) * 50}%`)
+        .style("width", `${Math.abs(v) * 50}%`)
+        .style("background-color", v < 0 ? "#c27e52" : "#70b5dd");
       bar.append("b").attr("class", "rho-zero");
     });
     const ax = host.append("div").attr("class", "rho-axis").attr("aria-hidden", "true");
     ["−1", "0", "+1"].forEach(t => ax.append("span").text(t));
-    const pre = p3[0].U.ov;
-    host.append("p").attr("class", "rho-note").text(
-      "+1 = the two rankings match, 0 = unrelated, −1 = reversed. Fixed pandemic periods, independent of the period chosen above" +
-      (pre.n < pre.total ? `; before the pandemic uses ${ovText(pre)} only, because unemployment data start in ${monthFmt(UR_DATES[0])}.` : "."));
+        host.append("p").attr("class", "rho-note").text(
+      "+1 = matching ranks; 0 = no rank correlation; −1 = reversed ranks. The three periods are fixed, independent of the selected period above. Unemployment data begin in 2011 Q1."
+    );
     const sel = urStats(S.period.range);
     if (!PERIOD3.some(([id]) => id === S.period.id) && sel.st)
       host.append("p").attr("class", "rho-note").html(`Selected period (${ovText(sel.ov)}): <b>${sgn2(sel.rho)}</b>.`);

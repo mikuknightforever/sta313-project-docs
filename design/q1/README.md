@@ -2,6 +2,8 @@
 
 **新增研究深化原型 / New research candidate (2026-11-17):** [危机响应与收入充分性 / Crisis response and income adequacy](crisis-prototype/README.md)。用全省经济压力和案件趋势，以及 Toronto 单身家庭的年度福利收入／MBM 快照，探索保障充分性问题。可下载 [standalone.html](crisis-prototype/standalone.html) 离线打开；不替换下列候选，不代表小组最终选型。/ A separate candidate combines province-wide pressure and caseload trends with annual Toronto single-household welfare-income/MBM snapshots. Download the portable HTML for offline use. Existing variants remain available; this is not a final group selection.
 
+**新增组员页面 / New teammate page (2026-11-28):** [收入圆环与案件变化 / Income rings and caseload change](q1-mbm-rings.html)（`q1-mbm-rings.html`，组员 ruanjin8 提交到 `main` 的 `5284902`）。上半部分是同心圆环：每一圈是 Toronto 单身成年人的年度福利收入占对应 MBM（Market Basket Measure）的比例，由外到内为 OW 2020、ODSP 2020、OW 2024、ODSP 2024，可切换 2020 / 2024 情景；圆心显示所选季度相对一年前的失业率和两个项目案件数变化。下半部分是"压力与案件变化"散点图：横轴为失业率同比变化（pp），纵轴为案件数同比变化（%），每点一个季度，可切换 OW / ODSP、显示或隐藏路径，并有四个关键季度按钮。数据（三个课程 CSV、`crisis-prototype/data/` 的 adequacy 和 policy-events）已内嵌在页面里，所以不用服务器也能直接打开。与 [crisis-prototype](crisis-prototype/README.md) 共用数据转换代码；不替换其他候选。/ Concentric rings show Toronto single-adult welfare income as a share of the matching MBM (OW and ODSP, 2020 and 2024 scenarios); the centre and a pressure-vs-caseload scatter follow the selected quarter (year-over-year changes). Data are embedded, so the page opens without a server. It shares its transformation code with the crisis prototype and does not replace other candidates.
+
 Q1（总体趋势）的 v1 是四个候选版本，供小组比较、选择。设计理由见 [Q1_DESIGN.md](Q1_DESIGN.md)，参考案例见 [REFERENCES.md](REFERENCES.md)。
 Q1 (overall trends) v1 consists of four candidate variants for the group to compare. See [Q1_DESIGN.md](Q1_DESIGN.md) for the rationale and [REFERENCES.md](REFERENCES.md) for reference works.
 
@@ -28,6 +30,7 @@ Start the local server from the repository root (see "Run" below), then use the 
 | D + insight 7 · Pre-pandemic track（疫情前轨道与偏离帘幕）**新** | <http://localhost:8000/design/q1/variants/d-insight-trend/> | [?view=3d](http://localhost:8000/design/q1/variants/d-insight-trend/?view=3d) · [?view=sum](http://localhost:8000/design/q1/variants/d-insight-trend/?view=sum) | [d-insight-trend/index.html](variants/d-insight-trend/index.html) |
 | D + insight 8 · Two-year-rule rays（两年趋势外推刺）**新** | <http://localhost:8000/design/q1/variants/d-insight-porcupine/> | [?view=ow&t=2021Q3](http://localhost:8000/design/q1/variants/d-insight-porcupine/?view=ow&t=2021Q3) | [d-insight-porcupine/index.html](variants/d-insight-porcupine/index.html) |
 | D + insight 9 · 2008 recession ghost（上次危机的影子）**新** | <http://localhost:8000/design/q1/variants/d-insight-ghost/> | [?view=path](http://localhost:8000/design/q1/variants/d-insight-ghost/?view=path) | [d-insight-ghost/index.html](variants/d-insight-ghost/index.html) |
+| 收入圆环与案件变化 / Income rings and caseload change（组员页面，数据内嵌 / teammate page, data embedded）**新 / new** | <http://localhost:8000/design/q1/q1-mbm-rings.html> | — | [q1-mbm-rings.html](q1-mbm-rings.html) |
 | 存档 / Archive: D v1（只有 2D / 2D only） | <http://localhost:8000/design/q1/archive/q1-d-paths_2026-11-12_v1/> | — | [q1-d-paths_2026-11-12_v1/index.html](archive/q1-d-paths_2026-11-12_v1/index.html) |
 | 存档 / Archive: D v2（3D，没有 OW − ODSP 视图 / 3D, no OW − ODSP view） | <http://localhost:8000/design/q1/archive/q1-d-paths_2026-11-14_v2/> | — | [q1-d-paths_2026-11-14_v2/index.html](archive/q1-d-paths_2026-11-14_v2/index.html) |
 
@@ -126,6 +129,7 @@ Which overlay(s), or merge 6 → 7 → 5; whether to accept the external referen
 - `shared/q1.css`：从 Q3 v2 复制的全站变量和页面骨架，新增 OW/ODSP 颜色等 / site tokens copied from Q3 v2 plus OW/ODSP colours
 - `shared/q1-common.js`：数据加载、所有派生事实（指数、同比、阶段变化、失业率、历史序列）和共用绘图函数 / data loading, every derived fact, shared helpers
 - `variants/<候选>/index.html` + `<a|b|c|d>.js`：各候选 / each candidate
+- `q1-mbm-rings.html`：组员的收入圆环与案件变化页面，单文件，数据内嵌（`globalThis.PROTOTYPE_CSV`）/ the teammate's income-rings page, a single file with embedded data
 - `screenshots/`：每个候选的 `-desktop-light`、`-desktop-dark`（1360px）、`-mobile-light`、`-mobile-dark`（400px）、`-state`（关键交互状态）、`-thumb`（总览卡片缩略图），以及总览页截图 / per-candidate desktop, phone, interaction-state and thumbnail screenshots, plus the overview page
 
 交互状态截图对应的 URL / State screenshots: A `step=2&mode=index&range=zoom` · B `step=0&mode=base&range=zoom&ann=total` · C `step=2&mode=index` · D `view=3d`
