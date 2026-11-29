@@ -775,6 +775,42 @@
       inset.select("g.blk").attr("data-outline", Iso.lid(tb, Math.max(0, tb.diff * kz), {
         P: (x, y, z) => { const p = P(x, y, z); return [p[0] + dx, p[1] + dy - shift]; },
       }));
+      // Reserve side gutters for every main-map label, ordered vertically on each side.
+      lab.filter(d => !d.tb).remove();
+      const rail = 145, height = +svg.attr("height");
+      const callouts = svg.append("g").attr("class", "map-callouts");
+      const ordered = nodes.filter(d => !d.tb).sort((a, b) => a.lx[0] - b.lx[0]);
+      const firstY = mainTop + shift + 12;
+      const lastY = Math.max(height - 20, firstY + 6 * 34);
+      [ordered.slice(0, 7), ordered.slice(7)].forEach((side, sideIndex) => {
+        side.sort((a, b) => a.lx[1] - b.lx[1]);
+        side.forEach((d, i) => {
+          const left = sideIndex === 0, x = left ? -12 : w + 12;
+          const y = firstY + i * (lastY - firstY) / (side.length - 1);
+          const anchor = [d.lx[0], d.lx[1] + shift];
+          callouts.append("path").attr("d", `M${anchor}L${left ? 0 : w},${y}L${x},${y}`)
+            .attr("fill", "none").attr("stroke", "var(--ink2)").attr("stroke-width", 0.8)
+            .attr("pointer-events", "none");
+          callouts.append("circle").attr("cx", anchor[0]).attr("cy", anchor[1]).attr("r", 2)
+            .attr("fill", "var(--ink2)").attr("pointer-events", "none");
+          const label = callouts.append("text").attr("x", x).attr("y", y - 3)
+            .attr("text-anchor", left ? "end" : "start").attr("fill", "var(--ink)")
+            .style("font-size", "11px").style("cursor", "pointer")
+            .on("pointerenter", () => setHover(d.code)).on("pointerleave", () => setHover(null))
+            .on("click", () => selectCMA(d.code));
+          label.append("tspan").attr("x", x).text(shortName(d.code));
+          label.append("tspan").attr("x", x).attr("dy", "1.2em").text(pp(d.diff));
+        });
+      });
+      // The inset label sits beside its block as well.
+      const tx = box.x + box.width + 14, ty = tb.lx[1];
+      tbLabel.attr("x", tx).attr("y", ty).attr("text-anchor", "start");
+      tbLabel.selectAll("tspan").attr("x", tx);
+      inset.insert("path", ".maplbl").attr("d", `M${tb.lx}L${tx - 4},${ty}`)
+        .attr("stroke", "var(--ink2)").attr("fill", "none").attr("pointer-events", "none");
+      const canvasHeight = Math.max(height, lastY + 22);
+      svg.attr("viewBox", `${-rail} 0 ${w + 2 * rail} ${canvasHeight}`)
+        .attr("height", canvasHeight * w / (w + 2 * rail));
     }
     wire(svg, per);
     document.getElementById("f2Period").textContent = per;
