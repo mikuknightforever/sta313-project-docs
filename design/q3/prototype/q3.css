@@ -101,7 +101,9 @@ figcaption b{color:var(--ink)}
 .map-legend .k{display:inline-flex;align-items:center;gap:5px}
 .map-legend .k i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid var(--sym-line)}
 .map-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:16px;align-items:start}
+.map-grid.filled-layout{grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr)}
 @media (max-width:860px){.map-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.map-grid.filled-layout{grid-template-columns:minmax(0,1fr)}}
 .sym{stroke:var(--sym-line);stroke-width:1px}
 .sym.hl{stroke:var(--ink);stroke-width:2.5px}
 .sym.sel{stroke:var(--ink);stroke-width:3px}

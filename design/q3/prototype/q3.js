@@ -535,6 +535,7 @@
   const poly = pts => "M" + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("L") + "Z";
 
   function renderMap() {
+    document.querySelector("#fig2 .map-grid").classList.toggle("filled-layout", S.shape === "filled");
     blockControls();
     if (S.shape !== "boxes") return renderMapShapes();
     const w = W("f2map"), n = w < 560, top = S.view === "top", pad = 10;
@@ -679,7 +680,7 @@
     const GM = grounds.get(S.shape);
     const T = Iso.turnShapes(GM, S.turn), zfull = top ? 0 : (REL ? 0.11 : 0.15) * (w - 2 * pad), kz = zfull / (REL ? DIFF_MAX : SHARE_MAX);
     const RB = top ? 0 : 48 + (REL ? 10 : 40) * kz;
-    const F = Iso.oblique(T.W, T.H, w, zfull + 18 + RB, pad, 0.62, top), P = F.P, per = periodPhrase(S.period);
+    const F = Iso.oblique(T.W, T.H, w, zfull + 18 + RB, pad, filled ? 0.9 : 0.62, top), P = F.P, per = periodPhrase(S.period);
     const host = d3.select("#f2map"); host.selectAll("*").remove();
     const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("role", "group").attr("aria-label", filled
       ? "Ontario land divided into 14 illustrative areas labelled by CMA, with a separate Thunder Bay inset. Values describe the named CMAs only."
@@ -777,11 +778,14 @@
       }));
       // Reserve side gutters for every main-map label, ordered vertically on each side.
       lab.filter(d => !d.tb).remove();
-      const rail = 145, height = +svg.attr("height");
+      const gutter = n ? 85 : 105;
+      const rail = gutter * w / (w - 2 * gutter), height = +svg.attr("height");
+      const scale = w / (w + 2 * rail);
+      const labelSize = parseFloat(getComputedStyle(document.querySelector(".map-column .note")).fontSize) / scale;
       const callouts = svg.append("g").attr("class", "map-callouts");
       const ordered = nodes.filter(d => !d.tb).sort((a, b) => a.lx[0] - b.lx[0]);
       const firstY = mainTop + shift + 12;
-      const lastY = Math.max(height - 20, firstY + 6 * 34);
+      const lastY = Math.max(height - 20, firstY + 6 * labelSize * 3.4);
       [ordered.slice(0, 7), ordered.slice(7)].forEach((side, sideIndex) => {
         side.sort((a, b) => a.lx[1] - b.lx[1]);
         side.forEach((d, i) => {
@@ -795,20 +799,23 @@
             .attr("fill", "var(--ink2)").attr("pointer-events", "none");
           const label = callouts.append("text").attr("x", x).attr("y", y - 3)
             .attr("text-anchor", left ? "end" : "start").attr("fill", "var(--ink)")
-            .style("font-size", "11px").style("cursor", "pointer")
+            .style("font-size", labelSize + "px").style("cursor", "pointer")
             .on("pointerenter", () => setHover(d.code)).on("pointerleave", () => setHover(null))
             .on("click", () => selectCMA(d.code));
-          label.append("tspan").attr("x", x).text(shortName(d.code));
+          const name = shortName(d.code);
+          const names = d.code === "541" ? ["Kitchener–", "Waterloo"] : [name];
+          names.forEach((part, index) => label.append("tspan").attr("x", x)
+            .attr("dy", index ? "1.15em" : 0).text(part));
           label.append("tspan").attr("x", x).attr("dy", "1.2em").text(pp(d.diff));
         });
       });
       // The inset label sits beside its block as well.
       const tx = box.x + box.width + 14, ty = tb.lx[1];
-      tbLabel.attr("x", tx).attr("y", ty).attr("text-anchor", "start");
+      tbLabel.attr("x", tx).attr("y", ty).attr("text-anchor", "start").style("font-size", labelSize + "px");
       tbLabel.selectAll("tspan").attr("x", tx);
       inset.insert("path", ".maplbl").attr("d", `M${tb.lx}L${tx - 4},${ty}`)
         .attr("stroke", "var(--ink2)").attr("fill", "none").attr("pointer-events", "none");
-      const canvasHeight = Math.max(height, lastY + 22);
+      const canvasHeight = Math.max(height, lastY + labelSize * 2.5);
       svg.attr("viewBox", `${-rail} 0 ${w + 2 * rail} ${canvasHeight}`)
         .attr("height", canvasHeight * w / (w + 2 * rail));
     }
