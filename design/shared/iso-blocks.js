@@ -10,8 +10,11 @@ window.Iso = (() => {
   const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 
   // The 15 CMAs in rough map positions (Part 2 candidate C's grid): col = west → east, row = north → south.
-  const TILE = { 595: [0, 0], 580: [2, 0], 505: [6, 0], 568: [3, 1], 529: [4, 1], 521: [5, 1], 541: [1, 2], 550: [2, 2], 535: [3, 2], 532: [4, 2],
-    559: [0, 3], 555: [1, 3], 543: [2, 3], 537: [3, 3], 539: [4, 3] };
+    const TILE = {
+    595: [0, 0], 580: [2, 0], 568: [3, 0], 529: [4, 0], 505: [6, 0],
+    541: [1, 1], 550: [2, 1], 535: [3, 1], 532: [4, 1], 521: [5, 1],
+    559: [0, 2], 555: [1, 2], 543: [2, 2], 537: [3, 2], 539: [4, 2]
+  };
   // Location groups, used only to arrange the treemap blocks (rough geography, not official regions), in strip
   // order from west/north to east.
   const GROUPS = [
