@@ -141,11 +141,11 @@
       };
       document.querySelector("#close-region").onclick = () => window.regionStory.reset();
       let mapWidth = 0;
-      new ResizeObserver(() => {
+      new ResizeObserver(debounce(() => {
         const width = document.querySelector(".map-column").clientWidth;
         if (Math.abs(width-mapWidth) < 1) return;
         mapWidth = width; renderMap(); renderCard(); applyHighlight();
-      }).observe(document.querySelector(".map-column"));
+      }, 120)).observe(document.querySelector(".map-column"));
     }
     document.body.dataset.ready = "1";
     let lastW = document.querySelector(".page").clientWidth;
