@@ -138,3 +138,10 @@ select{appearance:none;border:0;border-bottom:1px solid var(--axis);border-radiu
 }
 @media(max-width:380px){.studio-shell{width:calc(100% - 28px)}.chapter-nav{gap:10px}.chapter-nav button{font-size:13px}.seg button{font-size:12px;padding:6px}.studio-footer{gap:10px}.source-notes summary{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}.scene,.scene-content{will-change:auto}.entity-transition{display:none}}
+
+/* Keep the selected-CMA plots at the original Filled map SVG dimensions. */
+@media(min-width:761px){
+ .card-panel .chart.spark>svg,.card-panel .chart:not(.spark)>svg{width:100%;height:auto}
+ .card-panel .chart.spark{margin-top:16px}
+ .card-panel .chart:not(.spark){margin-top:8px}
+}
