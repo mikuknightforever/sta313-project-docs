@@ -65,11 +65,27 @@
     busy=true; next.disabled=true;
     $('#readout').hidden=true;
     if (document.querySelectorAll("#area .duration-area").length < 4) $("#show-all").click();
+    // Freeze the currently displayed bands before capturing either geometry.
+    d3.selectAll('#area .duration-area').interrupt();
     const pieces=fragments();
+    let heldBands;
+    if (!reduced.matches) {
+      overlay.attr('hidden', null);
+      heldBands = overlay.append('g').attr('class', 'held-bands');
+      document.querySelectorAll('#area .duration-area').forEach(path => {
+        const clone = path.cloneNode(false), m = path.getScreenCTM();
+        clone.removeAttribute('class');
+        clone.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);
+        heldBands.node().appendChild(clone);
+        path.style.visibility = 'hidden';
+      });
+    }
     document.body.classList.add('regional-moving');
-    // Leave the captured fragments in place as the chart lettering fades away.
+    // Exact copies stay fully opaque and stationary while only the surrounding chart fades.
     if(!reduced.matches) await chapter.animate([{opacity:1},{opacity:0}],{duration:450,fill:'forwards'}).finished;
-    chapter.hidden=true; regional.removeAttribute('style'); regional.inert=true;
+    chapter.hidden=true;
+    document.querySelectorAll('#area .duration-area').forEach(path => path.style.visibility = '');
+    regional.removeAttribute('style'); regional.inert=true;
     regional.style.opacity='0'; window.scrollTo(0,0);
     frame.contentWindow.regionStory.reset(); frame.contentWindow.regionStory.relief(0);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -79,8 +95,9 @@
       overlay.attr('hidden',null);
       const papers=pieces.map((piece,i)=>{
         const target=targets[i%targets.length];
-        return {...piece,target:sample(target,target.getScreenCTM(),rect.left,rect.top),node:overlay.append('path').attr('fill',piece.color).attr('stroke','#d9e8f0').attr('stroke-width',.5)};
+        return {...piece,target:sample(target,target.getScreenCTM(),rect.left,rect.top),node:overlay.append('path').attr('d',polygon(piece.source)).attr('fill',piece.color).attr('stroke','#d9e8f0').attr('stroke-width',.5)};
       });
+      heldBands.remove();
       await new Promise(resolve=>{
         const start=performance.now();
         function tick(now){
