@@ -296,7 +296,7 @@
   function applyHighlight() {
     const h = S.hover, s = S.cma;
     d3.selectAll("#f2map .sym").classed("hl", d => d.code === h && h !== s).classed("sel", d => d.code === s);
-    d3.selectAll("#f2map .maplbl").classed("hl", d => d.code === h).classed("sel", d => d.code === s);
+    d3.selectAll("#f2map .maplbl, #f2map .map-callout-label").classed("hl", d => d.code === h).classed("sel", d => d.code === s);
     d3.selectAll("#f2map .hit").attr("aria-pressed", d => String(d.code === s));
     // outlines of the hovered and selected blocks, drawn above every block (a block in front cannot hide them)
     const ol = new Map(); d3.selectAll("#f2map g.blk").each(function (d) { ol.set(d.code, this.dataset.outline); });
@@ -798,7 +798,7 @@
             .attr("pointer-events", "none");
           callouts.append("circle").attr("cx", anchor[0]).attr("cy", anchor[1]).attr("r", 2)
             .attr("fill", "var(--ink2)").attr("pointer-events", "none");
-          const label = callouts.append("text").attr("x", x).attr("y", y - 3)
+          const label = callouts.append("text").datum(d).attr("class", "map-callout-label").attr("data-code", d.code).attr("x", x).attr("y", y - 3)
             .attr("text-anchor", left ? "end" : "start").attr("fill", "var(--ink)")
             .style("font-size", labelSize + "px").style("cursor", "pointer")
             .on("pointerenter", () => setHover(d.code)).on("pointerleave", () => setHover(null))

@@ -189,3 +189,8 @@ select{appearance:none;border:0;border-bottom:1px solid var(--axis);border-radiu
 .map-takeaway{flex:none;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--grid);font-size:13px;line-height:1.5;color:var(--ink)}
 .map-takeaway button{background:none;border:0;border-radius:0;padding:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:3px}
 .map-takeaway button:hover,.map-takeaway button:focus-visible{text-decoration-color:var(--ink)}
+
+/* All CMA labels share the same idle, hover and selection weights. */
+#f2map .maplbl,#f2map .map-callout-label{font-weight:400}
+#f2map .maplbl .v,#f2map .map-callout-label tspan{font-weight:inherit}
+#f2map .maplbl.hl,#f2map .maplbl.sel,#f2map .map-callout-label.hl,#f2map .map-callout-label.sel{font-weight:700}
