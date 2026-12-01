@@ -86,8 +86,19 @@
     return {svg, g, marks, x, y, cursor, ih, iw, m};
   }
 
-  function render() {
+  function render(animateMode = false) {
     if (!rows.length) return;
+    // Capture the currently drawn geometry, including an interrupted transition.
+    // Both modes have the same quarterly vertices, so every boundary moves together.
+    const previous = new Map();
+    if (animateMode && !reduced.matches) {
+      d3.select("#area").selectAll(".duration-area").each(function(layer) {
+        previous.set(layer.key, this.getAttribute("d"));
+      });
+    }
+    const previousLabels = Array.from(document.querySelectorAll("#area .band-label"), el => el.getAttribute("y"));
+    const previousCursor = document.querySelector("#area .cursor circle")?.getAttribute("cy");
+    d3.select("#area").selectAll("*").interrupt();
     $("#area").replaceChildren(); $("#line").replaceChildren();
     const share = state.mode === "share";
     const area = draw($("#area"), innerWidth < 700 ? 245 : 280,
@@ -99,13 +110,25 @@
     area.marks.selectAll("path").data(stacked).join("path").attr("class", "duration-area")
       .attr("fill", s => bands.find(b => b.key === s.key).color).attr("stroke", "#101417").attr("stroke-width", .6)
       .attr("d", d3.area().x(d => area.x(d.data.date)).y0(d => area.y(d[0])).y1(d => area.y(d[1])));
+    if (previous.size) {
+      area.marks.selectAll(".duration-area").each(function(layer) {
+        const path = d3.select(this), target = path.attr("d");
+        if (previous.has(layer.key)) path.attr("d", previous.get(layer.key))
+          .transition().duration(950).ease(d3.easeCubicInOut).attr("d", target);
+      });
+    }
     if (innerWidth >= 700) {
-      stacked.forEach(layer => {
+      stacked.forEach((layer, i) => {
         const last = layer.at(-1);
-        area.marks.append("text").attr("x", area.iw + 8)
+        const label = area.marks.append("text").attr("class", "band-label").attr("x", area.iw + 8)
           .attr("y", area.y((last[0] + last[1]) / 2)).attr("dy", ".35em")
           .attr("fill", "#dce7ee").attr("font-size", 10)
           .text(bands.find(b => b.key === layer.key).label);
+        if (previous.size && previousLabels[i] != null) {
+          const target = label.attr("y");
+          label.attr("y", previousLabels[i]).transition().duration(950)
+            .ease(d3.easeCubicInOut).attr("y", target);
+        }
       });
     }
     $("#area-title").textContent = share ? "Share of OW cases by time on assistance, Ontario" : "Number of OW cases by time on assistance, Ontario";
@@ -122,6 +145,11 @@
     });
     charts = [area, line];
     updateReadout();
+    if (previous.size && previousCursor != null) {
+      const dot = area.cursor.select("circle"), target = dot.attr("cy");
+      dot.attr("cy", previousCursor).transition().duration(950)
+        .ease(d3.easeCubicInOut).attr("cy", target);
+    }
   }
 
   function updateReadout() {
@@ -164,9 +192,10 @@
     $("#legend").append(button);
   });
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => {
+    if (state.mode === button.dataset.mode) return;
     state.mode = button.dataset.mode;
     document.querySelectorAll("[data-mode]").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
-    render();
+    render(true);
   }));
   $("#show-all").addEventListener("click", () => {
     state.band = null;
