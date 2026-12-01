@@ -209,7 +209,20 @@
     if (document.getElementById("modeSeg")) syncs.push(Q2.seg("#modeSeg", (V.modes || []).map(m => MODES[m]), m => m.label, m => S.mode === m.id, m => { S.mode = m.id; render(); }));
     if (!A.chartOnly) syncs.push(Q2.seg("#ruleSeg", RULES, r => r.label, r => S.rule === r.id, r => { S.rule = r.id; render(); }));
     const sl = document.getElementById("tSlider"); sl.max = NT - 1;
-    sl.addEventListener("input", () => { stop(); setT(+sl.value); });
+    let sliderFrame;
+    sl.addEventListener("input", () => {
+      stop();
+      if (!A.chartOnly) {
+        setT(+sl.value);
+        return;
+      }
+      if (sliderFrame !== undefined) return;
+      sliderFrame = requestAnimationFrame(() => {
+        sliderFrame = undefined;
+        const quarter = +sl.value;
+        if (quarter !== S.t) setT(quarter);
+      });
+    });
     document.getElementById("playBtn").addEventListener("click", () => (S.timer ? stop() : play()));
   }
   function legend() {

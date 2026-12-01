@@ -263,9 +263,10 @@
     const tb = document.getElementById("themeBtn");
     const dark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
     const lab = () => (tb.textContent = dark() ? "Light theme" : "Dark theme");
-    tb.onclick = () => { document.documentElement.dataset.theme = dark() ? "light" : "dark"; lab(); onChange && onChange(); };
     const t = new URLSearchParams(location.search).get("theme");
     if (t) document.documentElement.dataset.theme = t;
+    if (!tb) return;
+    tb.onclick = () => { document.documentElement.dataset.theme = dark() ? "light" : "dark"; lab(); onChange && onChange(); };
     lab();
   }
   function onResize(fn) {

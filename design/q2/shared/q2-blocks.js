@@ -9,8 +9,8 @@
    N keeps M's height and colours on version K's map shapes (north up, tilted, parallel view); footprint = location only.
    View: isometric or top view; "Turn 90°" rotates the ground so hidden blocks come into view.
    Everything else is the shared map-lab engine (q2-maplab.js); geometry is ../../shared/iso-blocks.js. */
-window.Q2Blocks = kind => {
-  "use strict";
+window.Q2Blocks = (kind, { animateQuarters = false } = {}) => {
+  const motionEnabled = animateQuarters;
   let M = null, VIEW = "iso", TURN = 0, WGT = null;
   const VIEWS = [{ id: "iso", label: kind === "map" ? "3D" : "Isometric" }, { id: "top", label: "Top view" }];
   const ZMAX = 40;                                        // height scale domain (pp); the largest gap in the data is 36.0
@@ -163,22 +163,41 @@ window.Q2Blocks = kind => {
     if (kind === "map") return updateMapShapes(A);
     if (!M) return;
     const t = A.S.t, out = A.isOut(t), { svg, F, kz, z0 } = M, f1 = A.fmt.f1;
+    const changed = M.quarter !== undefined && M.quarter !== t;
+    M.quarter = t;
+    const motion = motionEnabled && !Q2.reduced();
+    const duration = document.body.dataset.play === "playing" ? 95 : 270;
+    M.targets ??= new WeakMap();
+
+    function position(selection, attribute, value) {
+      const node = selection.node();
+      if (!node) return selection;
+      if (motion && M.targets.get(node) === value) return selection;
+      M.targets.set(node, value);
+      selection.interrupt("quarter");
+      if (motion && changed && value != null && node.getAttribute(attribute)) {
+        selection.transition("quarter").duration(duration).ease(d3.easeCubicOut).attr(attribute, value);
+        return selection;
+      }
+      return selection.attr(attribute, value);
+    }
+
     const label = new Map();
     svg.selectAll("g.blk").each(function (b) {
       const id = b.id, v = A.val(id, t), d = A.chg(id, t), c = d === null ? 2 : A.chgClsOf(d), z1 = z0 + v * kz, f = Iso.faces(b, z0, z1, F), fill = `var(--c${c})`;
       const g = d3.select(this);
-      g.select(".wall-l").attr("d", f.left).style("fill", f.left ? Iso.shade(fill, 0.9) : null);
-      g.select(".wall-r").attr("d", f.right).style("fill", f.right ? Iso.shade(fill, 0.45) : null);
-      g.select("path.mk").attr("d", f.top).style("fill", fill).attr("data-t", t).attr("data-c", c).attr("data-h", f1(v)).attr("data-z", (z1 - z0).toFixed(2))
+      position(g.select(".wall-l"), "d", f.left).style("fill", f.left ? Iso.shade(fill, 0.9) : null);
+      position(g.select(".wall-r"), "d", f.right).style("fill", f.right ? Iso.shade(fill, 0.45) : null);
+      position(g.select("path.mk"), "d", f.top).style("fill", fill).attr("data-t", t).attr("data-c", c).attr("data-h", f1(v)).attr("data-z", (z1 - z0).toFixed(2))
         .attr("data-v", `${f1(v)} / ${d === null ? "—" : A.fmt.spp(d)}`).attr("data-a", Iso.area(b).toFixed(6)).attr("data-w", b.w ? Math.round(b.w) : null)
         .classed("on", id === A.S.sel).classed("hov", id === A.S.hover && A.S.hover !== A.S.sel);
-      g.select(".hatchov").attr("d", f.top).style("display", out ? null : "none");
+      position(g.select(".hatchov"), "d", f.top).style("display", out ? null : "none");
       g.attr("aria-label", A.aria(id, t));
       label.set(id, { b, z1, f });
     });
     const outl = id => (id && label.has(id) ? label.get(id).f.top : null);
     svg.select("path.outl.hov").attr("d", A.S.hover && A.S.hover !== A.S.sel ? outl(A.S.hover) : null);
-    svg.select("path.outl.on").attr("d", outl(A.S.sel));
+    position(svg.select("path.outl.on"), "d", outl(A.S.sel));
     // labels on the tops: name and gap; selected and hovered first, then larger tops, then the rest where they fit
     const nm = id => A.TILENAME[id] || A.ent(id).short, sz = id => Iso.area(label.get(id).b);
     const order = [...label.keys()].sort((p, q) => (q === A.S.sel) - (p === A.S.sel) || (q === A.S.hover) - (p === A.S.hover) || sz(q) - sz(p) || p.localeCompare(q));

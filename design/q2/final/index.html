@@ -10,19 +10,17 @@
   <link rel="stylesheet" href="../shared/q2-blocks.css">
   <link rel="stylesheet" href="../variants/e-scroll/e.css">
   <link rel="stylesheet" href="final.css">
+  <link rel="stylesheet" href="fullscreen.css?v=visible">
+  <script defer src="fullscreen.js?v=smooth-q2"></script>
+  <script defer src="map-assembly.js?v=smooth-q2"></script>
 </head>
 <body>
   <main class="page">
     <header class="q-head">
-      <p class="eyebrow">STA313 · Ontario social assistance · 2003–2026</p>
-      <h1>The single-person caseload gap</h1>
-      <p class="lead" id="lead">How did the share of cases involving a single person without children change across Ontario Works (OW) and the Ontario Disability Support Program (ODSP)?</p>
-      <div class="head-tools"><button type="button" class="ghost" id="themeBtn">Dark theme</button></div>
+      <h1>How did the share of cases involving a single person without children change across Ontario Works (OW) and the Ontario Disability Support Program (ODSP)?</h1>
     </header>
 
-    <section id="map" aria-labelledby="map-title">
-      <h2 id="map-title">Where the gap was widest</h2>
-      <p class="sub">Compare 15 census metropolitan areas (CMAs). The gap is the ODSP share minus the OW share, in percentage points.</p>
+    <section id="map" aria-label="Regional map">
       <div class="time-panel" role="group" aria-label="Quarter">
         <div class="toolbar tight">
           <button type="button" class="ghost" id="playBtn">Play</button>
@@ -38,26 +36,28 @@
         <div class="seg" id="viewSeg"></div>
         <button type="button" class="ghost" id="turnBtn">Turn 90°</button>
       </div>
-      <figure class="fig" id="fig1">
-        <figcaption id="f1Title"></figcaption>
-        <div class="key" id="f1Key"></div>
-        <div class="map-grid">
-          <div class="chart" id="f1"></div>
-          <aside class="card-panel" id="card" aria-live="polite" aria-label="Selected area"></aside>
+      <div class="map-runway">
+        <div class="map-slide">
+          <figure class="fig" id="fig1">
+            <figcaption id="f1Title"></figcaption>
+            <div class="key" id="f1Key"></div>
+            <button type="button" class="ghost map-assembly-button" aria-controls="f1" hidden>Play map assembly</button>
+            <div class="map-grid">
+              <div class="chart" id="f1"></div>
+              <aside class="card-panel" id="card" aria-live="polite" aria-label="Selected area"></aside>
+            </div>
+            <p class="note" id="f1Note"></p>
+          </figure>
+          <div class="fullscreen-passage">
+            <a href="#story-title">Continue to the scroll story ↓</a>
+          </div>
         </div>
-        <p class="note" id="f1Note"></p>
-      </figure>
-      <p><a href="#story-title">Continue to the scroll story</a></p>
+      </div>
     </section>
 
-    <section class="block" aria-labelledby="story-title">
-      <h2 id="story-title">How the gap narrowed</h2>
-      <p class="sub">Scroll or choose a scene to follow the change from Ontario as a whole to individual CMAs.</p>
+    <section class="block story-slide" id="story-title" aria-label="Caseload gap over time" tabindex="-1">
       <div class="scrolly" id="story">
         <div class="sc-graphic" id="scG">
-          <div class="sc-top">
-            <div class="sc-chips seg" id="scChips" role="group" aria-label="Go to scene"></div>
-          </div>
           <div class="sc-chart chart" id="scChart"></div>
           <p class="sc-cap" id="scCap"></p>
         </div>
@@ -65,21 +65,17 @@
       </div>
     </section>
 
-    <footer class="source">
-      <p>Data from the Government of Ontario’s Ontario Works and ODSP case characteristics, as provided in the STA313 course dataset.</p>
-      <p><a href="../../../datasets/README.md">Data and definitions</a> · <a href="../index.html">Q2 design gallery</a></p>
-    </footer>
   </main>
   <div class="tip" id="tip" role="tooltip" hidden></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-  <script src="../shared/q2-common.js"></script>
-  <script src="../shared/q2-maplab.js"></script>
+  <script src="../shared/q2-common.js?v=title-only"></script>
+  <script src="../shared/q2-maplab.js?v=smooth-q2"></script>
   <script src="../../shared/iso-blocks.js"></script>
-  <script src="../shared/q2-blocks.js"></script>
+  <script src="../shared/q2-blocks.js?v=quarter-motion"></script>
   <script src="../variants/e-scroll/e.js"></script>
   <script>
     const data = Q2.load("../../../");
-    MapLab.start(Q2Blocks("treemap"), { data, chartOnly: true });
+    MapLab.start(Q2Blocks("treemap", { animateQuarters: true }), { data, chartOnly: true });
     Q2Scroll.start({ data, explorerHref: "../variants/e-scroll/index.html#explore" });
   </script>
 </body>

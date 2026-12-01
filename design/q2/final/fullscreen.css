@@ -1,0 +1,52 @@
+.fullscreen-passage {
+  margin-block: 1rem;
+  text-align: end;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #f1 .blk path { transition: fill 240ms ease-out; }
+  body[data-play="playing"] #f1 .blk path { transition-duration: 95ms; }
+}
+
+@media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
+  html { overflow-x: clip; }
+  .map-runway::after { content: ""; display: block; height: 100svh; }
+  .map-slide {
+    position: sticky;
+    top: min(0px, calc(100svh - var(--map-slide-height, 100svh)));
+    display: flow-root;
+  }
+  .map-slide #fig1 {
+    translate: 0 var(--map-drift, 0px);
+    opacity: var(--map-visibility, 1);
+  }
+  .map-slide:focus-within #fig1 { translate: none; opacity: 1; }
+  .page > .story-slide {
+    position: relative;
+    z-index: 2;
+    margin-top: -100svh;
+    isolation: isolate;
+  }
+  .story-slide > * {
+    opacity: var(--story-visibility, 1);
+    translate: 0 var(--story-drift, 0px);
+  }
+  .story-slide:focus-within > * {
+    opacity: 1;
+    translate: none;
+  }
+  .story-slide::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    background: linear-gradient(to bottom, transparent, var(--page) 80px);
+    z-index: -1;
+    pointer-events: none;
+  }
+}
+
+.map-assembly-button { margin-block: .35rem .7rem; }
+[data-map-assembly="running"] #f1 .blabels,
+[data-map-assembly="running"] #f1 .outl { visibility: hidden; }
+[data-map-assembly="running"] #f1 { pointer-events: none; }
+#f1 .blk { transform-box: fill-box; transform-origin: center; }
