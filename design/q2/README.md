@@ -1,5 +1,12 @@
 # Q2 候选版本 / Q2 Candidate Variants
 
+## 初步定稿入口 / Final Draft
+
+**[打开合并交互版 / Open the combined draft](http://localhost:8000/design/q2/final/)** · [主图预览 / Visual preview](../../README.md#q2-可视化初步定稿--q2-final-draft) · [页面源码 / Page source](final/index.html)
+
+M 的方块树图在前，E 的七幕滚动故事在后。先在仓库根目录运行 `python serve.py`，再打开上面的交互版链接。<br>
+M’s block treemap comes first, followed by E’s seven-scene scroll story. Run `python serve.py` from the repository root, then open the combined draft above.
+
 Q2（家庭构成与地区差异）的 v1 是三个候选版本，供小组比较、选择。三个版本之间没有重复的图表类型。设计理由见 [Q2_DESIGN.md](Q2_DESIGN.md)，参考案例见 [REFERENCES.md](REFERENCES.md)。
 Q2 (family composition and regional differences) v1 consists of three candidate variants for the group to compare; no chart type is repeated across them. See [Q2_DESIGN.md](Q2_DESIGN.md) for the rationale and [REFERENCES.md](REFERENCES.md) for reference works.
 

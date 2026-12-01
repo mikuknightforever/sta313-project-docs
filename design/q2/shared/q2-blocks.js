@@ -190,12 +190,16 @@ window.Q2Blocks = kind => {
       tx.select(".nm").attr("x", x).attr("dy", "-0.2em").text(nm(id));
       tx.select(".v").attr("x", x).attr("dy", "1.15em").text(f1(A.val(id, t))); });
     lab.order();
-    Q2.declutter([...svg.selectAll(".ruler text, .northa text, text.olabel").nodes().filter(t => t.style.display !== "none" && t.textContent), ...lab.nodes()], 1); // scale and arrow labels win
+    Q2.declutter([...svg.selectAll(".ruler text, .northa text, text.olabel").nodes().filter(t => t.style.display !== "none" && t.textContent), ...lab.nodes()], A.chartOnly ? 3 : 1); // scale and arrow labels win
     svg.select("text.olabel").style("display", out ? null : "none").text(out ? `OUTLOOK · ${A.ruleOf().label.toUpperCase()} RULE` : "");
   }
 
   const title = A => `Gap (height) and its change against a year earlier (top colour) in each CMA, ${A.LAB[A.S.t]}` + (A.isOut(A.S.t) ? ` (outlook, ${A.ruleOf().label.toLowerCase()} rule)` : "");
   function note(A) {
+    if (A.chartOnly) {
+      const measure = VIEW === "top" ? "Labels show the gap in percentage points." : "Height shows the gap in percentage points.";
+      return measure + " Base area shows average single-person cases across both programs. Top colour shows change compared with a year earlier. The first year is grey.";
+    }
     if (kind === "map") return `${VIEW === "top" ? "Top view: the map seen from above, so height is not shown; the printed number is the gap." : "Each CMA is its 2021 Census boundary (simplified), raised to a height proportional to its gap on one scale for every block (see the 10 / 20 pp reference blocks). The map is tilted with north up, as in version K, and the view is parallel, so the same height is the same number of pixels anywhere."} ` +
       `Top colour = change against a year earlier (lighter = narrowed, darker magenta = widened), as in version M; in the first four quarters there is no earlier year and the middle grey is used. ` +
       `The shapes only show location: large CMAs cover more of the map than small ones, but area carries no data. Thunder Bay sits in the north-west corner, not in its true position. Side faces are the top colour, darker, shaded by the direction they face: they only show the shape. A tall block can hide one behind it: use Turn 90°, the top view, the card or Table 2. Names are shown where they fit.`;

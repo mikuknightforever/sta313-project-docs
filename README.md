@@ -4,6 +4,27 @@ STA313 小组项目的文书协作仓库，保存会议纪要、任务分工、�
 
 This repository holds meeting minutes, task assignments, research questions, presentation materials, contribution records, and a snapshot of the instructor's public course datasets for the STA313 group project. Documents are bilingual in Chinese and English. All meeting minutes are kept in the dedicated `meetings/` folder.
 
+## Q2 可视化初步定稿 / Q2 Final Draft
+
+### 1. 等轴测方块地图 / Isometric Block Treemap
+
+比较安省 15 个都会区。底面积表示平均单人无子女案件数，高度表示两个项目的占比差，顶面颜色表示差距比一年前缩小或扩大。<br>
+Compare 15 Ontario metropolitan areas. Footprint shows average single-person cases without children, height shows the gap in shares, and top colour shows year-over-year change in that gap.
+
+![Q2 方块树图，显示 2026 年第一季度各都会区的差距 / Q2 block treemap showing metro-area gaps in 2026 Q1](design/q2/final/treemap.png)
+
+### 2. 滚动故事 / Scroll Story
+
+从全省的两条趋势线看到各都会区，了解差距如何缩小，以及疫情期间哪些地区出现反转。<br>
+Follow the story from Ontario-wide trends to individual metro areas to see how the gap narrowed and where it widened during the pandemic.
+
+![Q2 滚动故事第三幕，蓝色和橙色点分别表示 OW 和 ODSP 的占比 / Scene 3 showing metro-area shares for OW in blue and ODSP in orange](design/q2/final/scroll-story.png)
+
+在文档仓库根目录运行 `python serve.py`，然后打开[交互版](http://localhost:8000/design/q2/final/)。<br>
+Run `python serve.py` from the docs repository root and open the [interactive draft](http://localhost:8000/design/q2/final/).
+
+[原始 M 方案 / Original M](design/q2/variants/m-block-treemap/index.html) · [原始 E 方案 / Original E](design/q2/variants/e-scroll/index.html) · [滚动效果参考 / Scroll reference](https://tympanus.net/Development/FullscreenScroll/)
+
 ## 文档入口 / Document Index
 
 | 内容 / Content | 位置 / Location |
