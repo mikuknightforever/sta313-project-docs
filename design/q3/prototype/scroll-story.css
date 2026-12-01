@@ -168,3 +168,16 @@ select{appearance:none;border:0;border-bottom:1px solid var(--axis);border-radiu
 .card-panel .chart.spark,.card-panel .chart:not(.spark){margin-top:0}
 .card-panel .card-chart-note{font-size:12px;line-height:1.5;color:var(--muted);margin:7px 0 0}
 @media(min-width:761px){.scene-ontario .scene-content{overflow-y:auto;overscroll-behavior-y:contain}.duration-figure{min-height:405px}}
+
+/* Give the main map the height previously taken by stacked guide blocks. */
+@media(min-width:1050px){
+ .controls-slot{height:76px;margin-top:14px;margin-bottom:14px}
+ .period-dock{height:76px;display:grid;grid-template-columns:minmax(530px,1.35fr) minmax(300px,1fr);grid-template-rows:48px 18px;gap:4px 28px}
+ .period-top{display:contents}
+ .period-top #periodSeg{grid-column:1;grid-row:1;justify-self:start;align-self:center}
+ .period-top #periodNow{grid-column:1;grid-row:2;align-self:center}
+ .period-dock #periodStrip{grid-column:2;grid-row:1;height:44px;margin:0;align-self:center}
+ .period-dock .strip-note{grid-column:2;grid-row:2;white-space:nowrap;align-self:center;margin:0;font-size:12px}
+ .map-grid,.map-grid.filled-layout{grid-template-columns:minmax(0,1fr) 340px;gap:24px}
+ .card-panel{padding-left:20px}
+}

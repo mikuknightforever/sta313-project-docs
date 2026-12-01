@@ -465,7 +465,7 @@
   function renderPeriodStrip() {
     const n = S.period.range ? DATES.filter(d => d >= S.period.range[0] && d <= S.period.range[1]).length : 0;
     document.getElementById("periodNow").textContent = `Selected: ${periodText(S.period)} · ${n} quarter${n === 1 ? "" : "s"}`;
-    const w = W("periodStrip"), m = { t: 14, r: 8, b: 16, l: 8 }, h = 52, ih = h - m.t - m.b, iw = w - m.l - m.r;
+    const w = W("periodStrip"), m = { t: 12, r: 8, b: 16, l: 8 }, h = 44, ih = h - m.t - m.b, iw = w - m.l - m.r;
     const x = d3.scaleBand().domain(DATES.map(d => +d)).range([0, iw]).paddingInner(0);
     const xc = d => x(+d) + x.bandwidth() / 2;
     const y = d3.scaleLinear().domain([0, 80]).range([ih, 0]);
@@ -740,38 +740,49 @@
     lab.append("tspan").attr("class", "v").attr("x", d => d.lx[0]).attr("dy", "1.15em").text(d => (REL ? pp(d.diff) : pct(d.share)));
     declutter([...svg.selectAll(".ruler text, .northa text, text.tblbl").nodes(), ...lab.nodes()], 1);
     if (filled) {
-      // Keep Thunder Bay beside the main map's upper-left edge, below the height key.
+      // Put the key and Thunder Bay in a left guide rail inside the map canvas.
+      const gutter = n ? 85 : 105;
+      const rail = gutter * w / (w - 2 * gutter), scale = w / (w + 2 * rail);
+      const labelSize = parseFloat(getComputedStyle(document.querySelector(".map-column .note")).fontSize) / scale;
       const inset = svg.append("g").attr("class", "tb-inset");
       const tbLabel = lab.filter(d => d.tb).style("display", null);
-      for (const node of [
-        svg.select(".tbbox").node(), gb.select('g.blk[data-code="595"]').node(),
-        tbLabel.node(), svg.select(".tblbl").node(),
-      ]) inset.node().appendChild(node);
-      const box = inset.node().getBBox();
-      const mainTop = d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
-      const keyBottom = top ? 0 : d3.max(svg.selectAll(".ruler, .northa").nodes(),
-        node => { const b = node.getBBox(); return b.y + b.height; });
-      const insetTop = Math.max(pad + keyBottom, mainTop - box.height - 12);
-      const dx = pad - box.x, dy = insetTop - box.y;
+      for (const node of [svg.select(".tbbox").node(), gb.select('g.blk[data-code="595"]').node(), tbLabel.node(), svg.select(".tblbl").node()]) inset.node().appendChild(node);
+      const cell = inset.select("g.blk").node().getBBox();
+      const tx = cell.x + cell.width + 14, ty = cell.y + cell.height / 2;
+      tbLabel.attr("x", tx).attr("y", ty).attr("text-anchor", "start").style("font-size", labelSize + "px");
+      tbLabel.selectAll("tspan").attr("x", tx);
+      inset.select(".tblbl").text("Inset · not to position").attr("x", cell.x).attr("y", cell.y + cell.height + 16).style("font-size", "11px");
+      inset.insert("path", ".maplbl").attr("d", `M${nodes.find(d => d.tb).lx}L${tx - 4},${ty}`)
+        .attr("stroke", "var(--ink2)").attr("fill", "none").attr("pointer-events", "none");
+      lab.filter(d => !d.tb).remove();
+      const guideRow = svg.append("g").attr("class", "map-guide-rail"), key = guideRow.append("g").attr("class", "map-height-key");
+      for (const node of svg.selectAll(".ruler, .northa").nodes()) key.node().appendChild(node);
+      key.selectAll("text").style("display", null);
+      key.selectAll(".ruler text").style("font-size", "13px");
+      key.select(".ruler text").style("font-size", "15px");
+      key.selectAll(".northa text").style("font-size", "13px");
+      guideRow.node().appendChild(inset.node());
+      const kb = key.node().getBBox(), ib = inset.node().getBBox();
+      const guideWidth = Math.max(kb.width, ib.width);
+      const guideX = -rail - guideWidth - 28;
+      const viewLeft = guideX - pad;
+      const canvasWidth = w + rail - viewLeft;
+      key.attr("transform", `translate(${guideX - kb.x},${pad - kb.y})`);
+      const insetY = pad + kb.height + 28;
+      const dx = guideX - ib.x, dy = insetY - ib.y;
       inset.attr("transform", `translate(${dx},${dy})`);
+      const guideBottom = insetY + ib.height;
+      const mainTop = d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
+      const mainBottom = d3.max(gb.selectAll("g.blk").nodes(), node => { const b = node.getBBox(); return b.y + b.height; });
+      const shift = pad - mainTop;
       const mainParts = svg.selectAll(".map-ground, .blocks, .labels, .outl");
-      const shift = Math.max(0, insetTop + box.height + 12 - mainTop);
-      if (shift) {
-        const main = svg.insert("g", ".tb-inset").attr("transform", `translate(0,${shift})`);
-        mainParts.each(function () { main.node().appendChild(this); });
-        svg.attr("height", F.h + shift);
-      }
-      // Both main-map and inset highlights are drawn inside the main-map group.
+      const main = svg.insert("g", ".map-guide-rail").attr("class", "main-filled-map").attr("transform", `translate(0,${shift})`);
+      mainParts.each(function () { main.node().appendChild(this); });
       const tb = nodes.find(d => d.tb);
       inset.select("g.blk").attr("data-outline", Iso.lid(tb, Math.max(0, tb.diff * kz), {
         P: (x, y, z) => { const p = P(x, y, z); return [p[0] + dx, p[1] + dy - shift]; },
       }));
-      // Reserve side gutters for every main-map label, ordered vertically on each side.
-      lab.filter(d => !d.tb).remove();
-      const gutter = n ? 85 : 105;
-      const rail = gutter * w / (w - 2 * gutter), height = +svg.attr("height");
-      const scale = w / (w + 2 * rail);
-      const labelSize = parseFloat(getComputedStyle(document.querySelector(".map-column .note")).fontSize) / scale;
+      const height = Math.max(mainBottom + shift + pad, guideBottom + pad);
       const callouts = svg.append("g").attr("class", "map-callouts");
       const ordered = nodes.filter(d => !d.tb).sort((a, b) => a.lx[0] - b.lx[0]);
       const firstY = mainTop + shift + 12;
@@ -799,15 +810,9 @@
           label.append("tspan").attr("x", x).attr("dy", "1.2em").text(pp(d.diff));
         });
       });
-      // The inset label sits beside its block as well.
-      const tx = box.x + box.width + 14, ty = tb.lx[1];
-      tbLabel.attr("x", tx).attr("y", ty).attr("text-anchor", "start").style("font-size", labelSize + "px");
-      tbLabel.selectAll("tspan").attr("x", tx);
-      inset.insert("path", ".maplbl").attr("d", `M${tb.lx}L${tx - 4},${ty}`)
-        .attr("stroke", "var(--ink2)").attr("fill", "none").attr("pointer-events", "none");
       const canvasHeight = Math.max(height, lastY + labelSize * 2.5);
-      svg.attr("viewBox", `${-rail} 0 ${w + 2 * rail} ${canvasHeight}`)
-        .attr("height", canvasHeight * w / (w + 2 * rail));
+      svg.attr("viewBox", `${viewLeft} 0 ${canvasWidth} ${canvasHeight}`)
+        .attr("height", canvasHeight * w / canvasWidth);
     }
     wire(svg, per);
     document.getElementById("f2Period").textContent = per;
