@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time on assistance · Ontario Works</title>
+<link rel="stylesheet" href="story.css">
+<script defer src="assets/d3.v7.min.js"></script><script defer src="story.js"></script>
+</head>
+<body>
+<div class="intro" id="intro">
+  <div class="sky"></div>
+  <div class="scene" id="scene">
+    <img class="room" src="assets/window-toronto.jpeg" alt="A warm wooden window with cream curtains and plants overlooking a paper-art Toronto skyline.">
+    <img class="city" src="assets/window-toronto.jpeg" alt="">
+  </div>
+  <div class="orb sun" aria-hidden="true"></div><div class="orb moon" aria-hidden="true"></div>
+  <svg class="sky-track" aria-hidden="true"><path id="orbit"></path></svg>
+  <div class="opening-copy"><p class="eyebrow">Ontario Works · A story of time</p><h1>A window<br>into time.</h1><p>Every open case has a history.</p></div>
+  <button id="enter" class="window-target" aria-label="Explore Ontario Works duration data"><span>Click to explore</span></button>
+  <h2 class="question">How long have Ontario Works cases been open, and where is the long-term share highest?</h2>
+  <button id="skip" class="skip">Skip intro</button>
+</div>
+
+<main id="analysis" inert>
+  <header class="masthead"><a href="./">Ontario Works <span> / Time on assistance</span></a><button id="replay">Replay opening</button></header>
+  <section class="chapter" aria-labelledby="chapter-title">
+    <div class="chapter-heading">
+      <div><p class="eyebrow">Ontario · 2003 Q1—2026 Q1</p><h1 id="chapter-title" tabindex="-1">Time changes<br>the picture.</h1></div>
+      <div class="chapter-intro"><h2>What changed in the duration mix?</h2><p>Follow the share of cases open for 19 months or more, through three periods of change.</p><p class="latest" id="latest">Loading the quarterly data…</p></div>
+    </div>
+    <div id="load-error" role="alert" hidden><p>The data could not be loaded. Please try again.</p><button id="retry">Retry data</button></div>
+    <nav class="periods" aria-label="Highlighted period">
+      <button data-period="0" aria-pressed="true"><span>2009—2019</span>A growing share</button>
+      <button data-period="1" aria-pressed="false"><span>2019—2022</span>A changing denominator</button>
+      <button data-period="2" aria-pressed="false"><span>2022—2026</span>Recovery &amp; return</button>
+      <button data-period="3" aria-pressed="false"><span>2003—2026</span>Explore all years</button>
+    </nav>
+    <p class="story-text" id="story-text" aria-live="polite"></p>
+    <div class="chart-tools"><div class="mode" role="group" aria-label="Measure"><button data-mode="count" aria-pressed="true">Number of cases</button><button data-mode="share" aria-pressed="false">Share of cases</button></div><div id="legend" class="legend" role="group" aria-label="Duration bands"></div></div>
+    <figure class="chart-figure"><figcaption><span>Figure 1a</span><h2 id="area-title">Open cases, by time on assistance</h2><p>Choose a duration band to see it from the baseline.</p></figcaption><div id="area" class="chart"></div></figure>
+    <div class="chart-connection"><span></span><p>Within those cases, how many have been open for 19+ months?</p><span></span></div>
+    <figure class="chart-figure"><figcaption><span>Figure 1b</span><h2>The long-term share</h2><p>19+ month cases ÷ all OW cases. Both charts share the same time axis.</p></figcaption><div id="line" class="chart"></div></figure>
+    <div class="quarter-control"><label for="quarter">Explore a quarter <output id="quarter-label"></output></label><input id="quarter" type="range" min="0" max="92" value="92"><div id="readout" aria-live="polite"></div></div>
+    <footer class="reading-note"><p><b>Reading the charts</b> The shaded band marks March 2020–May 2023; the final quarterly observation inside it is 2023 Q1. Hover or touch either chart to compare the same quarter. Use the slider or arrow keys for exact values.</p><p><b>What duration means</b> These are snapshots of open OW cases and their continuous time on assistance so far. A case is a benefit unit that may include several people. Future duration cannot be inferred from these snapshots.</p><p><b>Data</b> Ontario Works quarterly course-data snapshot. <a href="../../../datasets/ONT-SA/selected/ont-sa-characteristic-ow-ont.csv">Download the source CSV</a></p></footer>
+  </section>
+</main>
+</body>
+</html>
