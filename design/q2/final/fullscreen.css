@@ -19,7 +19,7 @@
   .map-slide #fig1 {
     translate: 0 var(--map-drift, 0px);
     scale: var(--map-width, 1) var(--map-stretch, 1);
-    transform-origin: var(--passage-origin, center top);
+    transform-origin: center top;
     opacity: var(--map-visibility, 1);
   }
   .page > .story-slide {
@@ -33,8 +33,10 @@
     opacity: var(--story-visibility, 1);
     translate: 0 var(--story-drift, 0px);
     scale: var(--story-width, 1) var(--story-stretch, 1);
-    transform-origin: var(--passage-origin, center top);
+    /* Anchor the long story at its entry, not at the end of all seven scenes. */
+    transform-origin: center top;
   }
+  .story-slide[data-covered="true"] { visibility: hidden; pointer-events: none; }
   .story-slide::before {
     content: "";
     position: absolute;

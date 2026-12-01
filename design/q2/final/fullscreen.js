@@ -28,9 +28,6 @@ function coverStory(direction) {
   const to = Math.max(0, storyTop - (direction > 0 ? 0 : window.innerHeight));
   // A brief anticipation, then a fast middle and a soft landing.
   passage = { from, to, direction, start: performance.now(), duration: 920 };
-  const origin = direction > 0 ? "center top" : "center bottom";
-  mapSlide.style.setProperty("--passage-origin", origin);
-  storySlide.style.setProperty("--passage-origin", origin);
   wheelDistance = 0;
   queueSlide();
 }
@@ -45,6 +42,7 @@ function drawSlide(time) {
   }
   const viewport = window.innerHeight;
   const target = progress();
+  storySlide.dataset.covered = target <= 1 / viewport ? "true" : "false";
   const elapsed = lastTime === undefined ? 16 : Math.min(48, time - lastTime);
   lastTime = time;
   displayedProgress ??= target;
