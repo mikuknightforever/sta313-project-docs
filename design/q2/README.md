@@ -4,8 +4,8 @@
 
 **[打开合并交互版 / Open the combined draft](http://localhost:8000/design/q2/final/)** · [页面源码 / Page source](final/index.html)
 
-2026-12-01 更新，已整合 ruanjin8 的交互优化。方块滚入视野时聚合，可点击 “Replay map assembly” 重播；切换季度时高度平滑变化。桌面端滚动进入故事时，短暂停顿后加速向上覆盖、减速落定，并伴随轻微拉伸；反向滚动可退回地图。手机和减少动态效果模式使用直接的页面衔接。<br>
-Updated December 1, 2026 with ruanjin8’s interaction refinements. Blocks assemble as they enter view, with a replay control, and change height smoothly between quarters. The desktop passage pauses briefly, accelerates upward over the map with a subtle stretch, then settles gently. Reverse scrolling returns to the map. Mobile and reduced-motion layouts use a direct page transition.
+2026-12-01 更新，已整合 ruanjin8 的交互优化。方块滚入视野时聚合，可点击 “Replay map assembly” 重播；切换季度时高度平滑变化。桌面端滚动进入故事时，短暂停顿后加速向上覆盖、减速落定；地图离场时纵向拉长，故事从拉长状态逐渐恢复，形变幅度约 12%。反向滚动可退回地图。手机和减少动态效果模式使用直接的页面衔接。<br>
+Updated December 1, 2026 with ruanjin8’s interaction refinements. Blocks assemble as they enter view, with a replay control, and change height smoothly between quarters. The desktop passage pauses briefly, accelerates upward over the map, then settles gently. The outgoing map elongates while the incoming story returns to its natural height, with about 12% deformation. Reverse scrolling returns to the map. Mobile and reduced-motion layouts use a direct page transition.
 
 ### 1. 等轴测方块地图 / Isometric Block Treemap
 

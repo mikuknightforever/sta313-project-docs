@@ -28,6 +28,9 @@ function coverStory(direction) {
   const to = Math.max(0, storyTop - (direction > 0 ? 0 : window.innerHeight));
   // A brief anticipation, then a fast middle and a soft landing.
   passage = { from, to, direction, start: performance.now(), duration: 920 };
+  const origin = direction > 0 ? "center top" : "center bottom";
+  mapSlide.style.setProperty("--passage-origin", origin);
+  storySlide.style.setProperty("--passage-origin", origin);
   wheelDistance = 0;
   queueSlide();
 }
@@ -53,14 +56,16 @@ function drawSlide(time) {
   }
   const position = displayedProgress;
   const eased = ease(position);
-  const stretch = Math.sin(Math.PI * eased) ** 2;
+  // Outgoing content elongates while incoming content relaxes to its natural height.
+  // Both directions use the same states, so reversing a gesture stays continuous.
   storySlide.style.setProperty("--story-visibility", .8 + .2 * eased);
   // Compensate for native scrolling so the incoming panel accelerates across the map.
   storySlide.style.setProperty("--story-drift", (position - eased) * viewport + "px");
-  storySlide.style.setProperty("--story-stretch", 1 + .028 * stretch);
-  storySlide.style.setProperty("--story-width", 1 - .008 * stretch);
+  storySlide.style.setProperty("--story-stretch", 1 + .12 * (1 - eased));
+  storySlide.style.setProperty("--story-width", 1 - .012 * (1 - eased));
   mapSlide.style.setProperty("--map-drift", -90 * eased + "px");
-  mapSlide.style.setProperty("--map-scale", 1 - .025 * eased);
+  mapSlide.style.setProperty("--map-stretch", 1 + .12 * eased);
+  mapSlide.style.setProperty("--map-width", 1 - .012 * eased);
   mapSlide.style.setProperty("--map-visibility", 1 - .65 * eased);
   if (!settled || passage) queueSlide();
 }
