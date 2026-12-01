@@ -1,5 +1,7 @@
 # Q3 原型 / Q3 Prototype
 
+**最新版成品 / Final website:** [design/q3/final/index.html](final/index.html)。开场动画、Figure 1 与交互式 Figure 2；运行说明见 [final/README.md](final/README.md)。
+
 OW 受助时长与地区差异的可视化原型，当前为 **v3**（2026-11-28）：图 2a 浮雕方格 + 分析卡片，图 3 按 2a 颜色上色，图 5 失业率背景检查，第 3 步结论。设计理由见 [Q3_DESIGN.md](Q3_DESIGN.md)（v3 改动在 §13）。
 Prototype for OW assistance duration and regional differences, now **v3** (2026-11-28): relief-tile Figure 2a with the analysis card, Figure 3 coloured like 2a, the Figure 5 unemployment check and Step 3. See [Q3_DESIGN.md](Q3_DESIGN.md) (v3 changes in §13).
 
