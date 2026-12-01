@@ -58,7 +58,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{
 .map-column #f2map{height:100%;min-height:0;flex:1}
 #f2map .tbbox{fill:none;stroke:none}
 .card-panel{min-height:0;border-left:1px solid var(--grid);padding:0 0 0 28px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior-y:contain}
-.card-panel .sum,.card-panel .ur{display:none}
+.card-panel .sum{display:none}
 .card-panel h3{font:400 clamp(26px,2.7vw,40px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 7px;color:var(--ink)}
 .card-panel .per{font-size:13px;margin:0 0 18px;color:var(--muted)}
 .card-panel .stats{font-size:14px;gap:6px 12px}
@@ -182,3 +182,10 @@ select{appearance:none;border:0;border-bottom:1px solid var(--axis);border-radiu
  .map-grid,.map-grid.filled-layout{grid-template-columns:minmax(0,1fr) 340px;gap:24px}
  .card-panel{padding-left:20px}
 }
+
+/* Regional sidebar data and the cross-period summary below the map. */
+.card-panel .ur{display:block;margin-top:18px;padding-top:14px;border-top:1px solid var(--grid)}
+.card-panel .ur h4{font-size:14px;line-height:1.4;font-weight:550;color:var(--ink2);margin:0 0 10px}
+.map-takeaway{flex:none;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--grid);font-size:13px;line-height:1.5;color:var(--ink)}
+.map-takeaway button{background:none;border:0;border-radius:0;padding:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:3px}
+.map-takeaway button:hover,.map-takeaway button:focus-visible{text-decoration-color:var(--ink)}

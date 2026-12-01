@@ -280,7 +280,7 @@
   function renderRegions(animate) {
     syncPressed();
     renderPeriodStrip(); renderMap(animate); renderCard();
-    renderF3(); renderF5(); renderF5Stability(); applyHighlight();
+    renderF3(); renderF5(); renderF5Stability(); renderTakeaway(); applyHighlight();
   }
   function selectCMA(code) {
     S.cma = code;
@@ -896,16 +896,14 @@
     if (d.avgCases < 3000) el.append("p").attr("class", "warn").text("Small caseload: single-quarter rankings fluctuate more.");
     el.append("h4").text("Difference from Ontario, every quarter (pp)");
     cardSpark(el.append("div").attr("class", "chart spark"), code);
-    el.append("p").attr("class", "chart-footnote card-chart-note").text("Long-term share minus Ontario each quarter. The outlined interval is the selected period.");
     el.append("h4").text("Difference by pandemic period (pp) and rank · grey = within 2 pp");
     cardPeriods(el.append("div").attr("class", "chart"), p3);
-    el.append("p").attr("class", "chart-footnote card-chart-note").text("Fixed pre-, during- and post-pandemic periods, on one scale. Labels give the difference (pp) and rank among 15 CMAs (1 = highest share).");
     el.append("p").attr("class", "sum").html(`<b>${summary(d, p3)}</b> Above Ontario in ${above} of ${DATES.length} quarters.`);
     // UR: background block for the same CMA and period
     const U = urStats(S.period.range), ub = el.append("div").attr("class", "ur");
     ub.append("h4").text("Local unemployment rate · background");
     if (!U.st) {
-      ub.append("p").attr("class", "hint2").text(`No unemployment data for ${periodText(S.period)}: the series starts in ${monthFmt(UR_DATES[0])}.`);
+      ub.append("dl").attr("class", "stats").html("<dt>Average unemployment rate</dt><dd>Not available</dd>");
       return;
     }
     const u = U.st.find(x => x.code === code), partial = U.ov.n < U.ov.total;
@@ -913,9 +911,7 @@
       `<dt>Average unemployment rate${partial ? `, ${ovText(U.ov)}` : ""}</dt><dd>${pct(u.ur)}</dd>` +
       `<dt>Rank among 15 CMAs (1 = highest)</dt><dd>${u.urRank}${u.urTie ? " (tied)" : ""} of 15</dd>` +
       (partial ? `<dt>Long-term share, same quarters</dt><dd>${pct(u.share)}</dd>` : ""));
-    ub.append("p").attr("class", "hint2").text(
-      (partial ? `Unemployment data start in ${monthFmt(UR_DATES[0])}, so this uses ${U.ov.n} of the period's ${U.ov.total} quarters. ` : "") +
-      `People unemployed ÷ labour force; not OW cases. Figure 5 compares all 15 CMAs.${ottawaNote(code)}`);
+
   }
   const joinP = arr => arr.length === 1 ? arr[0] : arr.length === 2 ? `${arr[0]} and ${arr[1]}` : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`;
   // Same three groups as the colour scale (classes 0–1 below, 2 close, 3–4 above) so words match colours.
@@ -979,13 +975,13 @@
   // Annotated takeaway under the map (does not need hovering).
   function renderTakeaway() {
     const { aboveAll, below90 } = persistence();
-    const st = rankedStats(S.period.range), nUp = st.filter(d => d.diff > 0).length;
+    const st = rankedStats(periodById("latest").range), nUp = st.filter(d => d.diff > 0).length;
     const btn = c => `<button type="button" data-cma="${c}">${NAMES.get(c)}</button>`;
     const el = document.getElementById("mapTakeaway");
     el.innerHTML =
       `<b>Above Ontario in all three periods:</b> ${aboveAll.length ? joinP(aboveAll.map(d => `${btn(d.code)} (smallest margin ${pp(d.margin)})`)) : "none"}; a margin under 2 pp is within the grey band, so this is a weak pattern. ` +
       `<b>Below Ontario in at least 90% of quarters:</b> ${joinP(below90.map(d => `${btn(d.code)} (${d.below} of ${DATES.length})`))}. ` +
-      `${PHRASE[S.period.id][0].toUpperCase() + PHRASE[S.period.id].slice(1)}, ${nUp} of 15 CMAs were above Ontario.`;
+      `In the latest quarter, ${nUp} of 15 CMAs were above Ontario.`;
     d3.select(el).selectAll("button")
       .on("pointerenter focus", function () { setHover(this.dataset.cma); })
       .on("pointerleave blur", () => setHover(null))
