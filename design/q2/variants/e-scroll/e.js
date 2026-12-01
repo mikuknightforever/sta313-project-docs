@@ -14,22 +14,31 @@
   const syncs = [];
   const ent = id => DATA.ALL.find(e => e.id === id);
 
-  Q2.load("../../../../").then(d => {
-    DATA = d; F = d.F;
-    S.i1 = Q2.N - 1;
-    D = cloudFacts();
-    window.__facts = F; window.__d = D;
-    const U = new URLSearchParams(location.search);
-    if (U.has("start") || U.has("end") || U.has("period")) { Q2.readPeriod(S, U); if (!U.has("step")) S.step = 0; }
-    if (DATA.ALL.some(e => e.id === U.get("cma"))) { S.sel = U.get("cma"); if (!U.has("step")) S.step = 0; }
-    Q2.themeButton(render);
-    document.getElementById("h1").textContent = `The gap between OW and ODSP narrowed in ${F.allNarrow ? "every CMA" : `${F.nNarrow} of ${F.n} CMAs`}`; // E
-    document.getElementById("lead").innerHTML = Q2.lead(F);
-    Q2.renderCards(F);
-    build(); render(); scInit(); // E: the scroll story
-    Q2.onResize(() => { L1 = null; render(); scResize(); });
-    document.body.dataset.ready = "1";
-  }).catch(Q2.fail);
+  window.Q2Scroll = { start };
+  function start({ data, explorerHref } = {}) {
+    return (data || Q2.load("../../../../")).then(d => {
+      DATA = d; F = d.F; D = cloudFacts();
+      if (!explorerHref) {
+        S.i1 = Q2.N - 1;
+        window.__facts = F; window.__d = D;
+        const U = new URLSearchParams(location.search);
+        if (U.has("start") || U.has("end") || U.has("period")) { Q2.readPeriod(S, U); if (!U.has("step")) S.step = 0; }
+        if (DATA.ALL.some(e => e.id === U.get("cma"))) { S.sel = U.get("cma"); if (!U.has("step")) S.step = 0; }
+        Q2.themeButton(render);
+        document.getElementById("h1").textContent = `The gap between OW and ODSP narrowed in ${F.allNarrow ? "every CMA" : `${F.nNarrow} of ${F.n} CMAs`}`;
+        document.getElementById("lead").innerHTML = Q2.lead(F);
+        Q2.renderCards(F);
+        build(); render();
+        Q2.onResize(() => { L1 = null; render(); });
+      }
+      scInit(explorerHref);
+      window.addEventListener("resize", scResize);
+      if (!explorerHref) {
+        if (location.hash === "#explore") document.getElementById("explore").scrollIntoView();
+        document.body.dataset.ready = "1";
+      }
+    }).catch(Q2.fail);
+  }
 
   // ---------- facts only this version uses (the clouds as groups of CMAs) ----------
   function cloudFacts() {
@@ -415,12 +424,13 @@
     { id: "start", label: "Ontario at the start" }, { id: "time", label: "Ontario over time" }, { id: "clouds", label: "Every CMA" },
     { id: "moved", label: "Which program moved" }, { id: "gaps", label: "The gaps converged" }, { id: "steady", label: "Not every quarter" },
     { id: "explore", label: "Your turn" }];
-  const SC = { k: 0, L: null, ob: null, lock: 0, mode: null };
+  const SC = { k: 0, L: null, ob: null, lock: 0, margin: null, compact: false };
   const GAPSC = k => k === 4 || k === 5;
 
-  function scInit() {
+  function scInit(explorerHref) {
+    SC.compact = Boolean(explorerHref);
     d3.select("#scSteps").selectAll("div.step").data(SCN).join("div").attr("class", "step").attr("data-scene", (d, k) => k)
-      .html((d, k) => `<div class="step-card"><p class="snum">Scene ${k + 1} of ${SCN.length}</p>${stepText(k)}</div>`);
+      .html((d, k) => `<div class="step-card"><p class="snum">Scene ${k + 1} of ${SCN.length}</p>${explorerHref ? shortStep(k, explorerHref) : stepText(k)}</div>`);
     d3.select("#scChips").selectAll("button").data(SCN).join("button").attr("type", "button").text((d, k) => k + 1)
       .attr("aria-label", (d, k) => `Scene ${k + 1}: ${d.label}`).attr("title", d => d.label)
       .on("click", (ev, d) => {
@@ -436,18 +446,33 @@
     document.body.dataset.story = "1";
   }
   function scObserve() {
-    const mode = window.innerWidth <= 820 ? "phone" : "wide";
-    if (SC.ob && SC.mode === mode) return;
+    const height = document.documentElement.clientHeight;
+    const top = Math.round(height * (window.innerWidth <= 820 ? 0.74 : 0.5));
+    const margin = `-${top}px 0px -${height - top - 1}px 0px`;
+    if (SC.margin === margin) return;
     if (SC.ob) SC.ob.disconnect();
-    SC.mode = mode;
-    const trig = mode === "phone" ? 74 : 50; // % of the viewport height where a step takes over
+    SC.margin = margin;
     SC.ob = new IntersectionObserver(ents => {
       if (Date.now() < SC.lock) return;
       ents.forEach(e => { if (e.isIntersecting) scGo(+e.target.dataset.scene); });
-    }, { rootMargin: `-${trig}% 0px -${99 - trig}% 0px` });
+    }, { rootMargin: margin });
     document.querySelectorAll("#scSteps .step").forEach(s => SC.ob.observe(s));
   }
   function scResize() { scLayout(); scGo(SC.k, true); scObserve(); }
+
+  function shortStep(k, explorerHref) {
+    const { a, z, g0, g1 } = F.ont;
+    const { first, last } = D;
+    return [
+      `<h3>Start with Ontario</h3><p>In ${a.label}, ${fmt.pct(a.sow)} of OW cases and ${fmt.pct(a.sod)} of ODSP cases were single people without children.</p>`,
+      `<h3>OW rose faster</h3><p>By ${z.label}, Ontario’s gap had narrowed from ${fmt.pp(g0)} to ${fmt.pp(g1)}.</p>`,
+      `<h3>Compare all ${F.n} CMAs</h3><p>Each dot shows one CMA in the first quarter of a year. The lowest ODSP share exceeded the highest OW share in ${D.sep} of ${D.nQ} quarters.</p>`,
+      `<h3>The median OW share climbed</h3><p>The CMA median for OW rose from ${fmt.pct(first.medOW)} to ${fmt.pct(last.medOW)}. For ODSP it went from ${fmt.pct(first.medOD)} to ${fmt.pct(last.medOD)}.</p>`,
+      `<h3>The gaps converged</h3><p>The gap narrowed in ${F.allNarrow ? "every CMA" : `${F.nNarrow} of ${F.n} CMAs`}. ${F.top.e.name} saw the largest drop, from ${fmt.pp(F.top.g0)} to ${fmt.pp(F.top.g1)}.</p>`,
+      `<h3>Setbacks during the pandemic</h3><p>${F.durWiden.length ? `The gap widened in ${F.durWiden.map(p => p.e.name).join(" and ")} during the shaded period.` : "The shaded period marks the pandemic."}</p>`,
+      `<h3>Explore the data</h3><p><a class="go" href="${explorerHref}">Compare any CMA and period in the full explorer</a></p>`
+    ][k];
+  }
 
   // step texts: every number computed from the CSVs (whole period, Ontario and the 15 CMAs)
   function stepText(k) {
@@ -655,7 +680,9 @@
     // chrome
     d3.selectAll("#scChips button").attr("aria-pressed", (d, j) => String(j === k));
     d3.selectAll("#scSteps .step").classed("on", function () { return +this.dataset.scene === k; });
-    document.getElementById("scCap").innerHTML = `<b>Figure 1 · scene ${k + 1} of ${SCN.length}.</b> ${scCaption(k)}`;
+    const scene = `${k + 1} of ${SCN.length}`;
+    const caption = SC.compact ? `Scene ${scene}` : `Figure 1 · scene ${scene}`;
+    document.getElementById("scCap").innerHTML = `<b>${caption}.</b> ${scCaption(k)}`;
     d3.select("#scChart svg").attr("aria-label", `Scene ${k + 1}: ${scCaption(k)}`);
     window.__scene = k;
   }

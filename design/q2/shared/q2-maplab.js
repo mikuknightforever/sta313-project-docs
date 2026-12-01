@@ -32,19 +32,23 @@
   const chgClsOf = v => { const c = r1(v); return Math.abs(c) < 0.5 ? 2 : c <= -1.5 ? 0 : c < 0 ? 1 : c >= 1.5 ? 4 : 3; };
   const ruleOf = () => RULES.find(r => r.id === S.rule);
 
-  function start(cfg) {
+  function start(cfg, { data, chartOnly = false } = {}) {
     V = cfg;
-    Promise.all([Q2.load("../../../../"), d3.json(GEO + "ont-cma-boundaries.geojson"), d3.json(GEO + "ont-province-outline.geojson")]).then(([d, geo, outline]) => {
-      DATA = d; F = d.F; NQ = Q2.N; NT = NQ + HZ;
-      const fix = poly => (d3.geoArea({ type: "Polygon", coordinates: poly }) > 2 * Math.PI ? poly.map(ring => ring.slice().reverse()) : poly);
-      const rewind = fc => { fc.features.forEach(f => { const g = f.geometry; g.coordinates = g.type === "Polygon" ? fix(g.coordinates) : g.coordinates.map(fix); }); return fc; };
-      GEOJ = rewind(geo); OUTLINE = rewind(outline);
-      const missing = DATA.CMAS.filter(c => !GEOJ.features.some(f => f.properties.cma_code === c.id));
-      if (missing.length) console.error("CMAs without a boundary:", missing.map(c => c.name));
-      LAB = labels(); outlook();
+    const geometry = chartOnly ? [] : [d3.json(GEO + "ont-cma-boundaries.geojson"), d3.json(GEO + "ont-province-outline.geojson")];
+    return Promise.all([data || Q2.load("../../../../"), ...geometry]).then(([d, geo, outline]) => {
+      DATA = d; F = d.F; NQ = Q2.N; NT = chartOnly ? NQ : NQ + HZ;
+      LAB = labels();
+      if (!chartOnly) {
+        const fix = poly => (d3.geoArea({ type: "Polygon", coordinates: poly }) > 2 * Math.PI ? poly.map(ring => ring.slice().reverse()) : poly);
+        const rewind = fc => { fc.features.forEach(f => { const g = f.geometry; g.coordinates = g.type === "Polygon" ? fix(g.coordinates) : g.coordinates.map(fix); }); return fc; };
+        GEOJ = rewind(geo); OUTLINE = rewind(outline);
+        const missing = DATA.CMAS.filter(c => !GEOJ.features.some(f => f.properties.cma_code === c.id));
+        if (missing.length) console.error("CMAs without a boundary:", missing.map(c => c.name));
+        outlook();
+      }
       // the quarter with the most CMAs whose gap was wider than a year earlier (data only)
       WID = d3.greatest(d3.range(4, NQ).map(t => ({ t, n: DATA.CMAS.filter(c => c.rows[t].gap > c.rows[t - 4].gap).length })), d => d.n);
-      A = api();
+      A = api(chartOnly);
       window.__facts = F; window.__out = { OUT, BT, MED, LAB, NQ, NT, HZ, WID };
       S.sel = F.endWidest.e.id; S.mode = (V.modes || ["level"])[0];
       const U = new URLSearchParams(location.search), ti = LAB.findIndex(l => l.replace(" ", "") === U.get("t"));
@@ -53,10 +57,12 @@
       if (RULES.some(r => r.id === U.get("rule"))) S.rule = U.get("rule");
       if ((V.modes || []).includes(U.get("show"))) S.mode = U.get("show");
       Q2.themeButton(render);
-      document.getElementById("lead").innerHTML = Q2.lead(F);
-      document.getElementById("defTest").textContent = `Each rule was run from every quarter from ${LAB[WIN - 1]} (the first with 10 years of data before it) to ${LAB[NQ - 2]}, ` +
-        `using only the data up to that quarter, and compared with what happened later. The "likely range" is the middle 80% of those past misses at the same distance ahead.`;
-      Q2.renderCards(F); outlookCard();
+      if (!chartOnly) {
+        document.getElementById("lead").innerHTML = Q2.lead(F);
+        document.getElementById("defTest").textContent = `Each rule was run from every quarter from ${LAB[WIN - 1]} (the first with 10 years of data before it) to ${LAB[NQ - 2]}, ` +
+          `using only the data up to that quarter, and compared with what happened later. The "likely range" is the middle 80% of those past misses at the same distance ahead.`;
+        Q2.renderCards(F); outlookCard();
+      }
       build(); render();
       Q2.onResize(() => render());
       document.body.dataset.ready = "1";
@@ -66,7 +72,7 @@
   function labels() {
     const L = Q2.QS.map(r => r.label), last = Q2.QS[NQ - 1];
     let y = last.year, q = last.quarter;
-    for (let h = 1; h <= HZ; h++) { q++; if (q > 4) { q = 1; y++; } L.push(`${y} Q${q}`); }
+    for (let h = NQ; h < NT; h++) { q++; if (q > 4) { q = 1; y++; } L.push(`${y} Q${q}`); }
     return L;
   }
   const tDate = t => { if (t < NQ) return Q2.QS[t].date; const [y, q] = LAB[t].split(" Q").map(Number); return new Date(y, 3 * q - 1, 1); };
@@ -183,12 +189,14 @@
     if (focusable) sel.on("focus", function () { setHover(this.dataset.id); }).on("blur", () => setHover(null))
       .on("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(this.dataset.id); } });
   }
-  const aria = (id, t) => { const s = shown(id, t);
+  const aria = (id, t) => {
     return `${ent(id).name}, ${LAB[t]}${isOut(t) ? " (projected)" : ""}: gap ${fmt.f1(val(id, t))} percentage points` +
-      (chg(id, t) === null ? "" : `, ${fmt.spp(chg(id, t))} against a year earlier`) + `; rank ${rankAt(id, t)} of ${DATA.CMAS.length}, 1 = widest. Press Enter to follow it in Figure 2.` + (s.none ? "" : ""); };
+      (chg(id, t) === null ? "" : `, ${fmt.spp(chg(id, t))} against a year earlier`) + `. Rank ${rankAt(id, t)} of ${DATA.CMAS.length} (1 is widest). ` +
+      (A.chartOnly ? "Press Enter to select." : "Press Enter to follow it in Figure 2.");
+  };
 
-  function api() {
-    return { S, fmt, LAB, NQ, NT, HZ, RULES, CLS, CHG, BRK, TB, MAIN_BOX, MAPNAME, TILENAME, TILE, ent, r1, val, band, chg, clsOf, chgClsOf, shown, fillVar, inkVar,
+  function api(chartOnly) {
+    return { chartOnly, S, fmt, LAB, NQ, NT, HZ, RULES, CLS, CHG, BRK, TB, MAIN_BOX, MAPNAME, TILENAME, TILE, ent, r1, val, band, chg, clsOf, chgClsOf, shown, fillVar, inkVar,
       rankAt, isOut, tDate, ruleOf, mapGeom, drawInset, hatch, placeLabels, countOverlaps, interactive, aria, setHover, pick, setT,
       get DATA() { return DATA; }, get GEOJ() { return GEOJ; }, get OUTLINE() { return OUTLINE; }, get WID() { return WID; }, keyMoments };
   }
@@ -199,7 +207,7 @@
     const MOM = keyMoments().map(t => ({ t, label: LAB[t] + (t === NQ - 1 ? " (latest)" : t === NT - 1 ? " (outlook)" : "") }));
     syncs.push(Q2.seg("#momentSeg", MOM, m => m.label, m => S.t === m.t, m => { stop(); setT(m.t); }));
     if (document.getElementById("modeSeg")) syncs.push(Q2.seg("#modeSeg", (V.modes || []).map(m => MODES[m]), m => m.label, m => S.mode === m.id, m => { S.mode = m.id; render(); }));
-    syncs.push(Q2.seg("#ruleSeg", RULES, r => r.label, r => S.rule === r.id, r => { S.rule = r.id; render(); }));
+    if (!A.chartOnly) syncs.push(Q2.seg("#ruleSeg", RULES, r => r.label, r => S.rule === r.id, r => { S.rule = r.id; render(); }));
     const sl = document.getElementById("tSlider"); sl.max = NT - 1;
     sl.addEventListener("input", () => { stop(); setT(+sl.value); });
     document.getElementById("playBtn").addEventListener("click", () => (S.timer ? stop() : play()));
@@ -208,15 +216,20 @@
     const sw = (v, c) => `<svg width="14" height="14"><rect width="14" height="14" rx="2" style="fill:var(--${v}${c});stroke:var(--ring)"/></svg>`;
     const hat = `<span><svg width="14" height="14"><defs><pattern id="khatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hatch);stroke-width:1.5"/></pattern></defs><rect width="14" height="14" rx="2" style="fill:var(--h2)"/><rect width="14" height="14" rx="2" style="fill:url(#khatch)"/></svg>Hatched = outlook (projection)</span>`;
     const own = V.legend ? V.legend(A) : null;
-    document.getElementById("f1Key").innerHTML = own != null ? own + hat
+    document.getElementById("f1Key").innerHTML = own != null ? own + (A.chartOnly ? "" : hat)
       : S.mode === "yoy" ? `<span class="lab-t">Gap against a year earlier (pp):</span>` + CHG.map((l, c) => `<span>${sw("c", c)}${l}</span>`).join("") + hat
       : `<span class="lab-t">Gap (pp):</span>` + CLS.map((l, c) => `<span>${sw("h", c)}${l}</span>`).join("") + hat;
   }
   const sync = () => syncs.forEach(f => f());
-  function render() { sync(); nowText(); tBar(); legend(); V.fig1.render(A); V.fig1.update(A); document.getElementById("f1Note").textContent = V.fig1.note(A); card(); fig2(); tables(); takeaway(); }
+  function render() {
+    sync(); nowText(); tBar(); legend(); V.fig1.render(A); V.fig1.update(A);
+    document.getElementById("f1Note").textContent = V.fig1.note(A);
+    card();
+    if (!A.chartOnly) { fig2(); tables(); takeaway(); }
+  }
   function setT(t) { S.t = Math.max(0, Math.min(NT - 1, t)); sync(); nowText(); V.fig1.update(A); card(); f2Marker(); btn(); }
   function setHover(id) { if (S.hover === id) return; S.hover = id; V.fig1.update(A); card(); }
-  function pick(id) { S.sel = id; S.hover = null; V.fig1.update(A); card(); fig2(); tables(); }
+  function pick(id) { S.sel = id; S.hover = null; V.fig1.update(A); card(); if (!A.chartOnly) { fig2(); tables(); } }
   function play() {
     if (S.t >= NT - 1) S.t = -1;
     const step = () => {
@@ -240,16 +253,16 @@
   }
   function tBar() {
     const w = Q2.W("tBar"), h = 30, pad = 8, x = d3.scaleLinear().domain([0, NT - 1]).range([pad, w - pad]);
-    const svg = Q2.svgIn("tBar", w, h, `Timeline: data ${LAB[0]} to ${LAB[NQ - 1]}, outlook to ${LAB[NT - 1]}`);
+    const svg = Q2.svgIn("tBar", w, h, `Timeline: ${LAB[0]} to ${LAB[NQ - 1]}` + (A.chartOnly ? "" : `, outlook to ${LAB[NT - 1]}`));
     svg.append("defs").append("pattern").attr("id", "bhatch").attr("width", 5).attr("height", 5).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)")
       .append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 5).style("stroke", "var(--hatch)").style("stroke-width", 1.4);
     svg.append("rect").attr("x", x(0)).attr("width", x(NQ - 1) - x(0)).attr("y", 2).attr("height", 6).attr("rx", 2).style("fill", "var(--axis)");
-    svg.append("rect").attr("x", x(NQ - 1)).attr("width", x(NT - 1) - x(NQ - 1)).attr("y", 2).attr("height", 6).attr("rx", 2).style("fill", "url(#bhatch)").style("stroke", "var(--ink2)").style("stroke-width", .6);
+    if (!A.chartOnly) svg.append("rect").attr("x", x(NQ - 1)).attr("width", x(NT - 1) - x(NQ - 1)).attr("y", 2).attr("height", 6).attr("rx", 2).style("fill", "url(#bhatch)").style("stroke", "var(--ink2)").style("stroke-width", .6);
     const every = w < 520 ? 10 : 5;
     LAB.forEach((l, t) => { const [y, q] = l.split(" Q").map(Number); if (q === 1 && y % every === 0) {
       svg.append("line").attr("x1", x(t)).attr("x2", x(t)).attr("y1", 9).attr("y2", 13).style("stroke", "var(--axis)");
       svg.append("text").attr("class", "lbl").attr("x", x(t)).attr("y", 25).attr("text-anchor", "middle").style("font-size", "10.5px").text(y); } });
-    if (w >= 520) svg.append("text").attr("class", "lbl").attr("x", (x(NQ - 1) + x(NT - 1)) / 2 - 18).attr("y", 25).attr("text-anchor", "middle").style("font-size", "10.5px").style("font-weight", 600).text("outlook");
+    if (!A.chartOnly && w >= 520) svg.append("text").attr("class", "lbl").attr("x", (x(NQ - 1) + x(NT - 1)) / 2 - 18).attr("y", 25).attr("text-anchor", "middle").style("font-size", "10.5px").style("font-weight", 600).text("outlook");
   }
 
   // ---------- Figure 1b: card ----------
@@ -257,17 +270,18 @@
     const id = S.hover || S.sel, e = ent(id), t = S.t, out = isOut(t), preview = !!S.hover && S.hover !== S.sel, n = DATA.CMAS.length;
     const v = val(id, t), k = clsOf(v), b = band(id, t), r = rankAt(id, t), row = e.rows[Math.min(t, NQ - 1)], dv = chg(id, t);
     const el = d3.select("#card"); el.selectAll("*").remove();
-    el.append("p").attr("class", "mode").text(preview ? "Figure 1b · Preview · click to select" : "Figure 1b · Selected CMA");
+    el.append("p").attr("class", "mode").text((A.chartOnly ? "" : "Figure 1b · ") + (preview ? "Preview · click to select" : "Selected CMA"));
     el.append("h3").text(e.name);
     el.append("p").attr("class", "per").text(`${LAB[t]} · ${phaseOf(t)}`);
     el.append("dl").attr("class", "stats").html(
       `<dt>Gap</dt><dd><i style="background:var(--h${k})"></i>${fmt.f1(v)} pp${out ? " (projected)" : ""}</dd>` +
-      `<dt>Likely range</dt><dd>${out ? `${fmt.f1(b.lo)}–${fmt.f1(b.hi)} pp` : "— (data)"}</dd>` +
+      (A.chartOnly ? "" : `<dt>Likely range</dt><dd>${out ? `${fmt.f1(b.lo)}–${fmt.f1(b.hi)} pp` : "— (data)"}</dd>`) +
       `<dt>Against a year earlier</dt><dd>${dv === null ? "— (no earlier year)" : `<i style="background:var(--c${chgClsOf(dv)})"></i>${fmt.spp(dv)} pp ${dv > 0 && r1(dv) !== 0 ? "▲" : r1(dv) < 0 ? "▼" : ""}`}</dd>` +
       `<dt>Rank (1 = widest gap)</dt><dd>${r} of ${n}</dd>` +
       `<dt>Change since ${LAB[0]}</dt><dd>${fmt.spp(v - e.rows[0].gap)} pp</dd>` +
       `<dt>OW · ODSP share</dt><dd>${out ? "not projected" : `${fmt.pct(row.sow)} · ${fmt.pct(row.sod)}`}</dd>` +
       `<dt>OW cases</dt><dd>${out ? "—" : fmt.int(row.owC)}</dd>`);
+    if (A.chartOnly) return;
     el.append("h4").text(`Outlook for ${LAB[NT - 1]}, each rule (likely range)`);
     el.append("dl").attr("class", "stats").html(RULES.map(rl => { const o = at2030(id, rl.id);
       return `<dt>${rl.label}</dt><dd class="${rl.id === S.rule ? "rule-on" : ""}">${fmt.f1(o.p)} pp (${fmt.f1(o.lo)}–${fmt.f1(o.hi)})</dd>`; }).join(""));
