@@ -6,6 +6,8 @@
    Reads the course CSVs and the 2021 CMA boundaries directly; every number in the text is computed here. */
 (() => {
   "use strict";
+  const STORY = document.body.dataset.story === "regions";
+  let reliefProgress = 1;
   const DATA = "../../../datasets/ONT-SA/selected/";
   const GEO = "../../../datasets/EXTERNAL/CMA-BOUNDARIES/";
   // UR: Statistics Canada Table 14-10-0459-01 (three-month moving average, seasonally adjusted), see ../data/README.md.
@@ -129,8 +131,22 @@
     if (U.get("view") === "top") S.view = "top";
     if (/^[0-3]$/.test(U.get("turn") || "")) S.turn = +U.get("turn");
     if (["map", "filled"].includes(U.get("shape"))) S.shape = U.get("shape");
+    if (STORY) { S.shape = "filled"; S.view = "iso"; S.cma = null; reliefProgress = 0; }
     buildControls();
     renderAll();
+    if (STORY) {
+      window.regionStory = {
+        relief(value) { reliefProgress = Math.max(0, Math.min(1, value)); renderMap(); applyHighlight(); },
+        reset() { S.cma = null; S.hover = null; document.body.classList.remove("has-selection"); renderMap(); applyHighlight(); },
+      };
+      document.querySelector("#close-region").onclick = () => window.regionStory.reset();
+      let mapWidth = 0;
+      new ResizeObserver(() => {
+        const width = document.querySelector(".map-column").clientWidth;
+        if (Math.abs(width-mapWidth) < 1) return;
+        mapWidth = width; renderMap(); renderCard(); applyHighlight();
+      }).observe(document.querySelector(".map-column"));
+    }
     document.body.dataset.ready = "1";
     let lastW = document.querySelector(".page").clientWidth;
     new ResizeObserver(debounce(() => {
@@ -282,20 +298,25 @@
   function renderAll() {
     if (!ONT) return;
     MAP = null; // rebuild map geometry at the new size / theme
+    if (STORY) { renderRegions(false); return; }
     renderLead(); renderStory(); renderF1(); renderRegions(false); renderCards();
   }
   // Period changed (or first render): every Step 2 view follows S.period.
   function renderRegions(animate) {
     syncPressed();
     renderPeriodStrip(); renderMap(animate); renderTakeaway(); renderCard();
-    renderF3(); renderF5(); renderF5Stability(); renderCards(); applyHighlight();
+    if (!STORY) { renderF3(); renderF5(); renderF5Stability(); renderCards(); }
+    applyHighlight();
   }
   function selectCMA(code) {
     S.cma = code;
+    if (STORY) document.body.classList.add("has-selection");
     // UR: Figure 5 is restyled in applyHighlight, not redrawn, so a focused dot keeps keyboard focus.
-    renderF3(); renderCard(); applyHighlight();
+    if (!STORY) renderF3();
+    renderCard(); applyHighlight();
   }
   function setHover(code) {
+    if (STORY) return;
     if (S.hover === code) return;
     S.hover = code;
     renderCard(); applyHighlight();
@@ -303,6 +324,7 @@
   // Linked highlighting across the blocks, Figure 3 and Figure 5 (classes only; no re-render).
   function applyHighlight() {
     const h = S.hover, s = S.cma;
+    if (STORY) d3.selectAll("#f2map .blk").style("opacity", d => s && d.code !== s ? .55 : 1);
     d3.selectAll("#f2map .sym").classed("hl", d => d.code === h && h !== s).classed("sel", d => d.code === s);
     d3.selectAll("#f2map .maplbl").classed("hl", d => d.code === h).classed("sel", d => d.code === s);
     d3.selectAll("#f2map .hit").attr("aria-pressed", d => String(d.code === s));
@@ -680,7 +702,13 @@
     const GM = grounds.get(S.shape);
     const T = Iso.turnShapes(GM, S.turn), zfull = top ? 0 : (REL ? 0.11 : 0.15) * (w - 2 * pad), kz = zfull / (REL ? DIFF_MAX : SHARE_MAX);
     const RB = top ? 0 : 48 + (REL ? 10 : 40) * kz;
-    const F = Iso.oblique(T.W, T.H, w, zfull + 18 + RB, pad, filled ? 0.9 : 0.62, top), P = F.P, per = periodPhrase(S.period);
+    const F = Iso.oblique(T.W, T.H, w, zfull + 18 + RB, pad, filled ? 0.9 : 0.62, top);
+    if (STORY && reliefProgress < 1) {
+      const flat = Iso.oblique(T.W, T.H, w, 0, pad, 1, true), project = F.P, t = reliefProgress;
+      F.P = (x, y, z = 0) => { const a = flat.P(x, y), b = project(x, y, z); return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t]; };
+      F.h = flat.h + (F.h-flat.h)*t;
+    }
+    const P = F.P, per = periodPhrase(S.period);
     const host = d3.select("#f2map"); host.selectAll("*").remove();
     const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("role", "group").attr("aria-label", filled
       ? "Ontario land divided into 14 illustrative areas labelled by CMA, with a separate Thunder Bay inset. Values describe the named CMAs only."
@@ -819,6 +847,15 @@
       svg.attr("viewBox", `${-rail} 0 ${w + 2 * rail} ${canvasHeight}`)
         .attr("height", canvasHeight * w / (w + 2 * rail));
     }
+    if (STORY) {
+      d3.select("#mapLegend").style("opacity", reliefProgress);
+      svg.selectAll(".map-ground").style("opacity", reliefProgress);
+      svg.selectAll(".map-callouts, .maplbl, .tblbl, .ruler, .northa").style("opacity", reliefProgress);
+      svg.selectAll(".sym, .wall").each(function() {
+        const el = d3.select(this), target = el.style("fill");
+        el.style("fill", d3.interpolateRgb("#76abe2", target)(reliefProgress));
+      });
+    }
     wire(svg, per);
     document.getElementById("f2Period").textContent = per;
     renderMapLegend();
@@ -883,6 +920,7 @@
 
   // ---------- Figure 2b: analysis card (hovered CMA, otherwise the selected one) ----------
   function renderCard() {
+    if (STORY && !S.cma) return;
     const code = S.hover || S.cma, preview = !!S.hover && S.hover !== S.cma;
     const st = rankedStats(S.period.range), d = st.find(x => x.code === code);
     const p3 = PERIOD3.map(([id, lab]) => { const s = rankedStats(periodById(id).range).find(x => x.code === code); return { id, lab, diff: s.diff, rank: s.rank }; });
