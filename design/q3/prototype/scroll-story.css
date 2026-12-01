@@ -148,7 +148,6 @@ select{appearance:none;border:0;border-bottom:1px solid var(--axis);border-radiu
 
 /* Figure titles and concise reading notes stay with their charts. */
 .figure-caption{flex:none;font-size:14px;line-height:1.4;color:var(--ink2);margin:0 0 8px}
-.figure-caption b{font-weight:600;color:var(--ink)}
 .controls-slot{height:114px}
 .ontario-dock,.period-dock{height:114px}
 .strip-note{font-size:12px;line-height:1.45;color:var(--muted);margin:4px 0 0}

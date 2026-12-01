@@ -878,7 +878,7 @@
     const p3 = PERIOD3.map(([id, lab]) => { const s = rankedStats(periodById(id).range).find(x => x.code === code); return { id, lab, diff: s.diff, rank: s.rank }; });
     const above = quartersAbove(code), sw = `background:${divColor(d.diff)}`;
     const el = d3.select("#card"); el.selectAll("*").remove();
-    el.append("p").attr("class", "mode").text(preview ? "Figure 2b · Preview · click the block to select" : "Figure 2b · Selected CMA");
+    el.append("p").attr("class", "mode").text(preview ? "Preview · click the block to select" : "Selected CMA");
     el.append("h3").text(d.name);
     el.append("p").attr("class", "per").text(`Long-term share ${periodPhrase(S.period)}`);
     el.append("dl").attr("class", "stats").html(
