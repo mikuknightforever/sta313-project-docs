@@ -1,11 +1,27 @@
 # Q2 候选版本 / Q2 Candidate Variants
 
-## 初步定稿入口 / Final Draft
+## 初步定稿 / Final Draft
 
-**[打开合并交互版 / Open the combined draft](http://localhost:8000/design/q2/final/)** · [主图预览 / Visual preview](../../README.md#q2-可视化初步定稿--q2-final-draft) · [页面源码 / Page source](final/index.html)
+**[打开合并交互版 / Open the combined draft](http://localhost:8000/design/q2/final/)** · [页面源码 / Page source](final/index.html)
 
-M 的方块树图在前，E 的七幕滚动故事在后。先在仓库根目录运行 `python serve.py`，再打开上面的交互版链接。<br>
-M’s block treemap comes first, followed by E’s seven-scene scroll story. Run `python serve.py` from the repository root, then open the combined draft above.
+### 1. 等轴测方块地图 / Isometric Block Treemap
+
+比较安省 15 个都会区。底面积表示平均单人无子女案件数，高度表示两个项目的占比差，顶面颜色表示差距比一年前缩小或扩大。<br>
+Compare 15 Ontario metropolitan areas. Footprint shows average single-person cases without children, height shows the gap in shares, and top colour shows year-over-year change in that gap.
+
+![Q2 方块树图，显示 2026 年第一季度各都会区的差距 / Q2 block treemap showing metro-area gaps in 2026 Q1](final/treemap.png)
+
+### 2. 滚动故事 / Scroll Story
+
+从全省的两条趋势线看到各都会区，了解差距如何缩小，以及疫情期间哪些地区出现反转。<br>
+Follow the story from Ontario-wide trends to individual metro areas to see how the gap narrowed and where it widened during the pandemic.
+
+![Q2 滚动故事第三幕，蓝色和橙色点分别表示 OW 和 ODSP 的占比 / Scene 3 showing metro-area shares for OW in blue and ODSP in orange](final/scroll-story.png)
+
+在文档仓库根目录运行 `python serve.py`，然后打开[交互版](http://localhost:8000/design/q2/final/)。<br>
+Run `python serve.py` from the docs repository root and open the [interactive draft](http://localhost:8000/design/q2/final/).
+
+[原始 M 方案 / Original M](variants/m-block-treemap/index.html) · [原始 E 方案 / Original E](variants/e-scroll/index.html) · [滚动效果参考 / Scroll reference](https://tympanus.net/Development/FullscreenScroll/)
 
 Q2（家庭构成与地区差异）的 v1 是三个候选版本，供小组比较、选择。三个版本之间没有重复的图表类型。设计理由见 [Q2_DESIGN.md](Q2_DESIGN.md)，参考案例见 [REFERENCES.md](REFERENCES.md)。
 Q2 (family composition and regional differences) v1 consists of three candidate variants for the group to compare; no chart type is repeated across them. See [Q2_DESIGN.md](Q2_DESIGN.md) for the rationale and [REFERENCES.md](REFERENCES.md) for reference works.
