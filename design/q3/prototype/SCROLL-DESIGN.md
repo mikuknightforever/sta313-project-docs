@@ -2,9 +2,9 @@
 
 基于 `q3-filled-map` 的 `e25b7442adea8411fee458c13b82cb75fb6a8fc6`，供电脑网页展示与组内评审。
 
-- 浅米白背景、简洁导航，隐藏图表标题与长段引导文字。
+- 浅米白背景，保留研究总标题、各视图章节标题与相关性小节标题，隐藏其余图表标题和长段引导文字。
 - 四个视图：Ontario duration mix、3D Filled map、regional ranking、unemployment context。
-- 滚动、导航按钮或方向键切换视图；地图只保留 3D Filled map 和旋转。
+- 移除顶部 Duration / Regions / Ranking / Context 导航，滚动或方向键切换视图；地图只保留 3D Filled map 和旋转。
 - 城市选择与时间筛选跨视图保留；Ranking 保留排序，移除 Show as table。
 - 原有课程数据及统计计算沿用 Filled map 分支。D3 7.9.0 随源码提供，许可见 `assets/vendor/D3-LICENSE.txt`。
 

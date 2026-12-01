@@ -1,7 +1,8 @@
 "use strict";
 (() => {
  const journey=document.querySelector('#journey'),stage=document.querySelector('#story-stage'),stack=document.querySelector('#scene-stack');
- const scenes=[...document.querySelectorAll('.scene')],nav=[...document.querySelectorAll('.chapter-nav button')];
+ const scenes=[...document.querySelectorAll('.scene')],sectionTitle=document.querySelector('#section-title');
+ const headingNames=["Ontario: what changed in the duration mix?","Regions: where is the long-term share higher than Ontario's, and does that last?","Regions: where is the long-term share higher than Ontario's, and does that last?","Background check: does unemployment align with long-term OW patterns?"];
  const dock=document.querySelector('#period-dock'),next=document.querySelector('#next-scene'),overlay=document.querySelector('#entity-transition'),host=document.querySelector('#entity-glyphs');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),NS='http://www.w3.org/2000/svg',N=40;
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
@@ -75,11 +76,14 @@
   const index=t>=.5?to:from,moving=t>0&&t<1,direction=to>from?1:-1,boundary=Math.min(from,to);
   if(index!==active){
    active=index;stage.dataset.scene=index;document.body.dataset.scene=index;
-   nav.forEach((n,i)=>i===index?n.setAttribute('aria-current','step'):n.removeAttribute('aria-current'));
+   sectionTitle.textContent=headingNames[index];
    dock.inert=index===0;dock.setAttribute('aria-hidden',index===0);
    ontarioDock.inert=index!==0;ontarioDock.setAttribute('aria-hidden',index!==0);
    next.textContent=index===3?'Back to start':'Next view';document.querySelector('#tip').hidden=true;
   }
+  const sameHeading=headingNames[from]===headingNames[to];
+  sectionTitle.style.opacity=!moving||sameHeading?1:t<.5?1-phase(t,.08,.43):phase(t,.55,.92);
+  sectionTitle.style.transform=!moving||sameHeading?'none':`translateY(${t<.5?-phase(t,.08,.43)*7:(1-phase(t,.55,.92))*7}px)`;
   reset();
   if(moving&&boundary>0&&dirty)measure();
   const shared=moving&&Math.abs(to-from)===1&&boundary>0&&!reduced.matches&&morph(boundary,direction>0?t:1-t);
@@ -170,7 +174,6 @@
   if(!touch.inner&&!navAnimation&&Math.abs(dy)>44&&Math.abs(dy)>Math.abs(dx))goTo(active+(dy>0?1:-1));
   touch=null;
  },{passive:true});
- nav.forEach((n,i)=>n.addEventListener('click',()=>goTo(i)));
  next.addEventListener('click',()=>goTo((active+1)%4));
  window.addEventListener('scroll',()=>{
   if(navAnimation)return;
