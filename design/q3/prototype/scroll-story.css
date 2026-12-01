@@ -57,7 +57,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{
 .map-column{height:100%;min-height:0;display:flex;flex-direction:column}
 .map-column #f2map{height:100%;min-height:0;flex:1}
 .card-panel{min-height:0;border-left:1px solid var(--grid);padding:0 0 0 28px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior-y:contain}
-.card-panel .mode,.card-panel .sum,.card-panel .ur,.card-panel>h4{display:none}
+.card-panel .sum,.card-panel .ur{display:none}
 .card-panel h3{font:400 clamp(26px,2.7vw,40px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 7px;color:var(--ink)}
 .card-panel .per{font-size:13px;margin:0 0 18px;color:var(--muted)}
 .card-panel .stats{font-size:14px;gap:6px 12px}
@@ -145,3 +145,27 @@ select{appearance:none;border:0;border-bottom:1px solid var(--axis);border-radiu
  .card-panel .chart.spark{margin-top:16px}
  .card-panel .chart:not(.spark){margin-top:8px}
 }
+
+/* Figure titles and concise reading notes stay with their charts. */
+.figure-caption{flex:none;font-size:14px;line-height:1.4;color:var(--ink2);margin:0 0 8px}
+.figure-caption b{font-weight:600;color:var(--ink)}
+.controls-slot{height:114px}
+.ontario-dock,.period-dock{height:114px}
+.strip-note{font-size:12px;line-height:1.45;color:var(--muted);margin:4px 0 0}
+.duration-figure{gap:0}
+.duration-figure #f1a{border:0;padding:0;min-height:145px}
+.duration-figure #f1b{padding:0;min-height:115px}
+.duration-figure .chart-footnote{margin:7px 0 0;line-height:1.45}
+.duration-figure .duration-divider{padding-bottom:10px;margin-bottom:11px;border-bottom:1px solid var(--grid)}
+.map-caption{padding-right:120px;min-height:34px;margin-bottom:4px}
+.map-legend{margin-right:0}
+.map-column .chart-footnote{flex:none;font-size:12.5px;line-height:1.45;margin:8px 0 0}
+.ranking-caption{padding-right:230px;min-height:32px;margin:0}
+.ranking-topline{position:absolute;top:0;right:0}
+.scatter-figure{gap:0}
+.scatter-figure .chart-footnote{margin:8px 0 0;font-size:12.5px;line-height:1.5}
+.card-panel .mode{display:block;font-size:12px;line-height:1.4;margin:0 0 6px;letter-spacing:.035em;color:var(--muted)}
+.card-panel>h4{display:block;font-size:14px;line-height:1.4;font-weight:550;color:var(--ink2);margin:18px 0 7px}
+.card-panel .chart.spark,.card-panel .chart:not(.spark){margin-top:0}
+.card-panel .card-chart-note{font-size:12px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+@media(min-width:761px){.scene-ontario .scene-content{overflow-y:auto;overscroll-behavior-y:contain}.duration-figure{min-height:405px}}

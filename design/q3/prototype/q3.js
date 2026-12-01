@@ -393,7 +393,7 @@
     const val = (d, k) => (S.mode === "share" ? (d[k] / d.cases) * 100 : d[k]);
     const stack = d3.stack().keys(keys).value(val)(ONT);
     const top = S.mode === "share" ? 100 : d3.max(ONT, d => d.cases);
-    const h1 = n ? 200 : 230, ih1 = h1 - m.t - m.b;
+    const h1 = n ? 200 : Math.max(145, Math.round(document.getElementById("f1a").clientHeight)), ih1 = h1 - m.t - m.b;
     const y1 = d3.scaleLinear().domain([0, top]).nice().range([ih1, 0]);
     document.getElementById("f1aTitle").textContent = S.mode === "share"
       ? "Share of OW cases by time on assistance, Ontario (each quarter sums to 100%)"
@@ -418,7 +418,7 @@
     }
 
     // 1b: long-term share line
-    const h2 = n ? 150 : 170, ih2 = h2 - m.t - m.b;
+    const h2 = n ? 150 : Math.max(115, Math.round(document.getElementById("f1b").clientHeight)), ih2 = h2 - m.t - m.b;
     const y2 = d3.scaleLinear().domain([0, 80]).range([ih2, 0]);
     const svg2 = svgIn("f1b", w, h2, "Line chart of the Ontario long-term OW share, 2003 to 2026");
     const g2 = svg2.append("g").attr("transform", `translate(${m.l},${m.t})`);
@@ -891,8 +891,10 @@
     if (d.avgCases < 3000) el.append("p").attr("class", "warn").text("Small caseload: single-quarter rankings fluctuate more.");
     el.append("h4").text("Difference from Ontario, every quarter (pp)");
     cardSpark(el.append("div").attr("class", "chart spark"), code);
+    el.append("p").attr("class", "chart-footnote card-chart-note").text("Long-term share minus Ontario each quarter. The outlined interval is the selected period.");
     el.append("h4").text("Difference by pandemic period (pp) and rank · grey = within 2 pp");
     cardPeriods(el.append("div").attr("class", "chart"), p3);
+    el.append("p").attr("class", "chart-footnote card-chart-note").text("Fixed pre-, during- and post-pandemic periods, on one scale. Labels give the difference (pp) and rank among 15 CMAs (1 = highest share).");
     el.append("p").attr("class", "sum").html(`<b>${summary(d, p3)}</b> Above Ontario in ${above} of ${DATES.length} quarters.`);
     // UR: background block for the same CMA and period
     const U = urStats(S.period.range), ub = el.append("div").attr("class", "ur");
@@ -1042,7 +1044,10 @@
       note.textContent = ""; return;
     }
     const st = U.st, w = W("f5a"), n = narrow(), partial = U.ov.n < U.ov.total;
-    const m = { t: 28, r: 14, b: 40, l: 46 }, h = n ? 300 : 340, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const per = ovText(U.ov);
+    note.textContent = `Each dot is one CMA, using the same ${U.ov.n} quarter${U.ov.n === 1 ? "" : "s"} (${per}) for both measures. Line: Ontario’s long-term share (${pct(U.ont)}). Axes rescale; association is not causation.` +
+      (partial ? ` Earlier quarters are excluded: unemployment data start in ${monthFmt(UR_DATES[0])}.` : "");
+    const m = { t: 28, r: 14, b: 40, l: 46 }, h = n ? 300 : Math.max(210, Math.round(host.node().clientHeight)), iw = w - m.l - m.r, ih = h - m.t - m.b;
     const xe = d3.extent(st, d => d.ur), xp = Math.max(0.3, (xe[1] - xe[0]) * 0.08);
     const x = d3.scaleLinear().domain([xe[0] - xp, xe[1] + xp]).nice().range([0, iw]);
     const ylo = Math.floor(Math.min(d3.min(st, d => d.share), U.ont) / 5) * 5;
@@ -1089,7 +1094,6 @@
       .style("font-size", fs + "px").attr("dy", "0.32em").text(lbl)
       .attr("text-anchor", d => d.L.a).attr("x", d => d.L.ax).attr("y", d => d.L.ay);
     // hit targets: ≥ 22 px, focusable, low → high unemployment tab order
-    const per = ovText(U.ov);
     g.append("g").selectAll("circle").data(st.slice().sort((a, b) => a.ur - b.ur || d3.ascending(a.name, b.name)), d => d.code).join("circle")
       .attr("class", "f5hit").attr("tabindex", 0).attr("role", "button")
       .attr("cx", d => x(d.ur)).attr("cy", d => y(d.share)).attr("r", 11)
@@ -1102,10 +1106,7 @@
       .on("focus", (e, d) => setHover(d.code)).on("blur", () => setHover(null))
       .on("click", (e, d) => selectCMA(d.code))
       .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCMA(d.code); } });
-    // V3: caption wording after the group's mock-up
-    note.textContent = `Each dot is one CMA. The x-axis shows the average unemployment rate over the selected quarters; the y-axis shows the long-term OW case share over the same quarters (${per}, ${U.ov.n} quarter${U.ov.n === 1 ? "" : "s"}` +
-      (partial ? `; unemployment data start in ${monthFmt(UR_DATES[0])}, so the period's ${U.ov.total - U.ov.n} earlier quarters are left out` : "") +
-      `). The horizontal line marks Ontario's long-term share (${pct(U.ont)}) for this period. Both axes rescale with the period.`;
+
   }
 
   // ---------- V3: "How stable is the relationship?" Spearman rank correlation per pandemic period + takeaway ----------
@@ -1135,7 +1136,7 @@
     const ax = host.append("div").attr("class", "rho-axis").attr("aria-hidden", "true");
     ["−1", "0", "+1"].forEach(t => ax.append("span").text(t));
         host.append("p").attr("class", "rho-note").text(
-      "+1 = matching ranks; 0 = no rank correlation; −1 = reversed ranks. The three periods are fixed, independent of the selected period above. Unemployment data begin in 2011 Q1."
+      "+1 = matching ranks; 0 = no rank correlation; −1 = reversed ranks. Periods are fixed, independent of the filter. Unemployment begins in 2011 Q1."
     );
     const sel = urStats(S.period.range);
     if (!PERIOD3.some(([id]) => id === S.period.id) && sel.st)
