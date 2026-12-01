@@ -40,7 +40,7 @@
   const cssVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const divColor = v => cssVar(DIV_VARS[divIdx(v)]);
 
-  const S = { step: 1, mode: "count", iso: null, period: null, cma: null, sort: "share", hover: null, view: "iso", turn: 0, shape: "boxes" };
+  const S = { step: 0, mode: "count", iso: null, period: null, cma: null, sort: "share", hover: null, view: "iso", turn: 0, shape: "filled" };
   let ONT, CMA, DATES, BY_CMA, NAMES, PERIODS, Q, GEOJ, OUTLINE, FILLED_CELLS, MAP = null;
   let UR, URQ, UR_DATES, UR_QDATES; // UR: monthly series per CMA code, quarter lookup, month list, OW quarters with UR for all CMAs
 
@@ -115,7 +115,7 @@
     // Optional URL state (shareable views; also used for screenshots):
     // ?theme=dark&step=2&mode=share&iso=moa19&period=during&cma=535&sort=cases&from=2015Q1&to=2019Q4
     const U = new URLSearchParams(location.search);
-    if (U.get("theme")) document.documentElement.dataset.theme = U.get("theme");
+    document.documentElement.dataset.theme = "light";
     if (U.has("step")) S.step = +U.get("step");
     if (["count", "share"].includes(U.get("mode"))) S.mode = U.get("mode");
     if (BANDS.some(b => b.key === U.get("iso"))) S.iso = U.get("iso");
@@ -126,12 +126,13 @@
     if ((up || (fq && tq)) && !U.has("cma")) S.cma = topOf(S.period.range);
     if (BY_CMA.has(U.get("cma"))) S.cma = U.get("cma");
     if (["share", "cases", "name"].includes(U.get("sort"))) { S.sort = U.get("sort"); document.getElementById("sortSel").value = S.sort; }
-    if (U.get("view") === "top") S.view = "top";
+    S.view = "iso";
     if (/^[0-3]$/.test(U.get("turn") || "")) S.turn = +U.get("turn");
-    if (["map", "filled"].includes(U.get("shape"))) S.shape = U.get("shape");
+    S.shape = "filled";
     buildControls();
     renderAll();
     document.body.dataset.ready = "1";
+    document.dispatchEvent(new Event("q3:ready"));
     let lastW = document.querySelector(".page").clientWidth;
     new ResizeObserver(debounce(() => {
       const w = document.querySelector(".page").clientWidth;
@@ -139,8 +140,8 @@
     }, 120)).observe(document.querySelector(".page"));
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderAll());
   }).catch(err => {
-    document.getElementById("lead").textContent =
-      "Could not load the data files. Serve the repository root over HTTP (see README) and reopen this page.";
+    document.getElementById("load-status").textContent =
+      "The data could not be loaded. Refresh the page to try again.";
     console.error(err);
   });
 
@@ -239,9 +240,9 @@
   // ---------- controls ----------
   function buildControls() {
     const steps = [
-      { id: 1, label: "1 · 2009–2019", range: ["2009 Q2", "2019 Q4"] },
-      { id: 2, label: "2 · 2019–2021", range: ["2019 Q4", "2021 Q3"] },
-      { id: 3, label: "3 · 2021–2026", range: ["2021 Q3", ONT[ONT.length - 1].label] },
+      { id: 1, label: "2009–2019", range: ["2009 Q2", "2019 Q4"] },
+      { id: 2, label: "2019–2021", range: ["2019 Q4", "2021 Q3"] },
+      { id: 3, label: "2021–2026", range: ["2021 Q3", ONT[ONT.length - 1].label] },
       { id: 0, label: "Explore all" },
     ];
     S.steps = steps;
@@ -249,15 +250,6 @@
     d3.selectAll("#modeSeg button").on("click", function () { S.mode = this.dataset.mode; renderF1(); syncPressed(); });
     seg("#periodSeg", PERIODS, p => p.label, p => { S.period = p; renderRegions(true); });
     d3.select("#sortSel").on("change", function () { S.sort = this.value; renderF3(); applyHighlight(); });
-    d3.select("#tableBtn").on("click", function () {
-      const w = document.getElementById("tableWrap"); w.hidden = !w.hidden;
-      this.setAttribute("aria-expanded", String(!w.hidden)); this.textContent = w.hidden ? "Show as table" : "Hide table";
-    });
-    const tb = document.getElementById("themeBtn");
-    const dark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
-    const lab = () => (tb.textContent = dark() ? "Light theme" : "Dark theme");
-    tb.onclick = () => { document.documentElement.dataset.theme = dark() ? "light" : "dark"; lab(); renderAll(); };
-    lab();
     // band legend = filter (isolate one band on the baseline)
     const lg = d3.select("#bandLegend");
     lg.selectAll("button.b").data(BANDS.slice().reverse()).join("button").attr("class", "b").attr("type", "button")
@@ -282,13 +274,13 @@
   function renderAll() {
     if (!ONT) return;
     MAP = null; // rebuild map geometry at the new size / theme
-    renderLead(); renderStory(); renderF1(); renderRegions(false); renderCards();
+    renderStory(); renderF1(); renderRegions(false);
   }
   // Period changed (or first render): every Step 2 view follows S.period.
   function renderRegions(animate) {
     syncPressed();
-    renderPeriodStrip(); renderMap(animate); renderTakeaway(); renderCard();
-    renderF3(); renderF5(); renderF5Stability(); renderCards(); applyHighlight();
+    renderPeriodStrip(); renderMap(animate); renderCard();
+    renderF3(); renderF5(); renderF5Stability(); applyHighlight();
   }
   function selectCMA(code) {
     S.cma = code;
@@ -331,6 +323,7 @@
   function renderStory() {
     const s = S.steps.find(x => x.id === S.step);
     const el = document.getElementById("stepText");
+    if (!el) return;
     if (!s.range) { el.innerHTML = "Explore freely: hover either chart for exact values, switch Figure 1a to shares, or click a duration band to put it on the baseline."; return; }
     const a = Q.get(s.range[0]), b = Q.get(s.range[1]);
     const seg = ONT.filter(d => d.date >= a.date && d.date <= b.date);
@@ -354,7 +347,7 @@
   const narrow = () => window.innerWidth < 640;
   function svgIn(id, w, h, label) {
     const host = d3.select("#" + id); host.selectAll("*").remove();
-    return host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", label);
+    return host.append("svg").attr("width", w).attr("height", h).attr("viewBox", `0 0 ${w} ${h}`).attr("role", "img").attr("aria-label", label);
   }
   function covidBand(g, x, h, withLabel) {
     g.append("rect").attr("x", x(COVID[0])).attr("width", x(COVID[1]) - x(COVID[0])).attr("y", 0).attr("height", h)
@@ -472,7 +465,7 @@
   function renderPeriodStrip() {
     const n = S.period.range ? DATES.filter(d => d >= S.period.range[0] && d <= S.period.range[1]).length : 0;
     document.getElementById("periodNow").textContent = `Selected: ${periodText(S.period)} · ${n} quarter${n === 1 ? "" : "s"}`;
-    const w = W("periodStrip"), m = { t: 14, r: 8, b: 20, l: 8 }, h = 70, ih = h - m.t - m.b, iw = w - m.l - m.r;
+    const w = W("periodStrip"), m = { t: 14, r: 8, b: 16, l: 8 }, h = 52, ih = h - m.t - m.b, iw = w - m.l - m.r;
     const x = d3.scaleBand().domain(DATES.map(d => +d)).range([0, iw]).paddingInner(0);
     const xc = d => x(+d) + x.bandwidth() / 2;
     const y = d3.scaleLinear().domain([0, 80]).range([ih, 0]);
@@ -511,22 +504,19 @@
   // Shape switch (both): "Map" draws each CMA as its 2021 Census boundary instead, on a north-up tilted view (as Part 2's
   //     version K / N), with the same height and colour; the footprint then shows location only.
   const LAYOUT = document.body.dataset.layout === "treemap" ? "treemap" : "tiles", REL = LAYOUT === "tiles";
-  const VIEWS = [{ id: "iso", label: "3D" }, { id: "top", label: "Top view" }];
-  const SHAPES = [{ id: "boxes", label: REL ? "Tiles" : "Treemap" }, { id: "map", label: "Map" }, { id: "filled", label: "Filled map" }];
   const grounds = new Map();                  // map geometry, cached by shape
   const DIFF_MAX = 20;                         // relief scale: ±20 pp (largest single-quarter difference: 16.3 pp)
   let SHARE_MAX = null;                        // treemap scale: 0 – highest quarterly CMA share, rounded up to 10
   const SLAB = 5;                              // base slab (px) under each location group (treemap)
+  let rotationBound = false;
   function blockControls() {
-    if (document.querySelector("#viewSeg button")) return;
-    d3.select("#viewSeg").selectAll("button").data(VIEWS).join("button").attr("type", "button").text(d => d.label)
-      .on("click", (e, d) => { S.view = d.id; syncView(); renderMap(); renderMapLegend(); applyHighlight(); });
-    d3.select("#turnBtn").on("click", () => { S.turn = (S.turn + 1) % 4; renderMap(); applyHighlight(); });
-    d3.select("#shapeSeg").selectAll("button").data(SHAPES).join("button").attr("type", "button").text(d => d.label)
-      .on("click", (e, d) => { S.shape = d.id; syncView(); renderMap(); applyHighlight(); });
-    syncView();
+    if (rotationBound) return;
+    rotationBound = true;
+    d3.select("#turnBtn").on("click", () => {
+      S.turn = (S.turn + 1) % 4;
+      renderMap(); applyHighlight();
+    });
   }
-  const syncView = () => { d3.selectAll("#viewSeg button").attr("aria-pressed", d => String(d.id === S.view)); d3.selectAll("#shapeSeg button").attr("aria-pressed", d => String(d.id === S.shape)); };
   function declutter(nodes, pad = 1) {
     const kept = [];
     nodes.forEach(n => { const b = n.getBBox(), box = { x0: b.x - pad, x1: b.x + b.width + pad, y0: b.y - pad, y1: b.y + b.height + pad };
@@ -554,7 +544,7 @@
     const F = Iso.fit(T.W, T.H, w, zfull + 18 + RB, pad, top), P = F.P;
     const host = d3.select("#f2map"); host.selectAll("*").remove();
     const per = periodPhrase(S.period);
-    const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("role", "group").attr("aria-label", REL
+    const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("viewBox", `0 0 ${w} ${F.h}`).attr("role", "group").attr("aria-label", REL
       ? "Relief tiles: one block per CMA in rough map positions. The plate is Ontario's long-term share; blocks rise above it or sink into it by the CMA's difference from Ontario."
       : "Block treemap of the 15 CMAs: footprint = average OW cases, height = long-term share, dashed line = Ontario's share, colour = difference from Ontario.");
     const plate = top ? [P(0, 0), P(T.W, 0), P(T.W, T.H), P(0, T.H)] : [P(0, 0, 0), P(T.W, 0, 0), P(T.W, T.H, 0), P(0, T.H, 0)];
@@ -567,7 +557,7 @@
     const pits = REL && !top ? nodes.filter(d => d.diff < 0) : [], raised = Iso.order(nodes.filter(d => !pits.includes(d)));
     const defs = svg.append("defs"), gb = svg.append("g").attr("class", "blocks");
     const draw = (sel, d) => {
-      const g = sel.append("g").attr("class", "blk hit").datum(d).attr("data-code", d.code), col = divColor(d.diff);
+      const g = sel.append("g").attr("class", "blk hit").datum(d).attr("data-code", d.code).attr("data-name", d.name), col = divColor(d.diff);
       const zTop = REL ? (top ? 0 : d.diff * kz) : z0 + d.share * kz, hpx = REL ? d.diff * kz : d.share * kz;
       let outline;
       if (REL && !top && d.diff < 0) {           // a pit: floor at −depth, the two far walls, clipped to the opening
@@ -682,14 +672,14 @@
     const RB = top ? 0 : 48 + (REL ? 10 : 40) * kz;
     const F = Iso.oblique(T.W, T.H, w, zfull + 18 + RB, pad, filled ? 0.9 : 0.62, top), P = F.P, per = periodPhrase(S.period);
     const host = d3.select("#f2map"); host.selectAll("*").remove();
-    const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("role", "group").attr("aria-label", filled
+    const svg = host.append("svg").attr("width", w).attr("height", F.h).attr("viewBox", `0 0 ${w} ${F.h}`).attr("role", "group").attr("aria-label", filled
       ? "Ontario land divided into 14 illustrative areas labelled by CMA, with a separate Thunder Bay inset. Values describe the named CMAs only."
       : REL
       ? "Relief map of the 15 CMAs, tilted, north up: each CMA rises above or sinks into the land by its difference from Ontario's long-term share."
       : "Map of the 15 CMAs, tilted, north up: each CMA raised to its long-term share, a dashed line at Ontario's share, colour = difference from Ontario.");
     const defs = svg.append("defs");
     if (!filled) {
-      defs.append("clipPath").attr("id", "mclip").append("rect").attr("width", w).attr("height", F.h);
+      defs.append("clipPath").attr("id", "mclip").append("rect").attr("width", w).attr("height", F.h).attr("viewBox", `0 0 ${w} ${F.h}`);
       svg.append("path").attr("class", "plate").attr("clip-path", "url(#mclip)").attr("d", Iso.landPath(OUTLINE, GM, S.turn, F));
     }
     const b = T.tbBox; svg.append("path").attr("class", "tbbox").attr("d", poly([P(b.x, b.y), P(b.x + b.w, b.y), P(b.x + b.w, b.y + b.h), P(b.x, b.y + b.h)]));
@@ -704,7 +694,7 @@
     const pits = REL && !top ? nodes.filter(d => d.diff < 0) : [], raised = nodes.filter(d => !pits.includes(d));
     const gb = svg.append("g").attr("class", "blocks");
     const draw = d => {
-      const g = gb.append("g").attr("class", "blk hit").datum(d).attr("data-code", d.code), col = divColor(d.diff), hpx = REL ? d.diff * kz : d.share * kz;
+      const g = gb.append("g").attr("class", "blk hit").datum(d).attr("data-code", d.code).attr("data-name", d.name), col = divColor(d.diff), hpx = REL ? d.diff * kz : d.share * kz;
       let outline, ztop = 0;
       if (pits.includes(d)) {
         const f = Iso.pit(d, -hpx, F), cid = `mpit${d.code}`;
@@ -826,13 +816,13 @@
 
   function renderMapLegend() {
     const lg = d3.select("#mapLegend"); lg.selectAll("*").remove();
-    lg.append("span").attr("class", "ttl").text("Top colour: long-term share minus Ontario's");
+    lg.append("span").attr("class", "ttl").text("Difference from Ontario (pp)");
     DIV_VARS.forEach((v, i) => lg.append("span").attr("class", "k").html(`<i style="background:var(${v})"></i>${DIV_LABELS[i]}`));
-    lg.append("span").text(S.view === "top" ? "· Top view: heights not drawn" : REL ? "· Height: the same difference (raised = higher, sunk = lower than Ontario)"
+    lg.append("span").text(S.view === "top" ? "· Top view: heights not drawn" : REL ? "· Height = the same difference"
       : "· Height: long-term share · dashed line: Ontario's share");
     if (!REL && S.view !== "top" && S.shape !== "filled") lg.append("span").text(S.shape === "map"
       ? "· Shapes: CMA boundaries (location only)" : "· Footprint: average OW cases in the period");
-    if (S.shape === "filled") lg.append("span").text("· Illustrative regions; values describe the named CMAs only. Use Map for census boundaries.");
+    if (S.shape === "filled") lg.append("span").text("· Illustrative regions, not CMA boundaries");
   }
 
   // Greedy label placement: 12 directions × 6 distances; the closest position that collides with
@@ -898,7 +888,7 @@
       `<dt>Rank among 15 CMAs</dt><dd>${d.rank} of 15</dd>` +
       `<dt>Average OW cases</dt><dd>${int(d.avgCases)}</dd>`);
     // V3: wording from the group review
-    if (d.avgCases < 3000) el.append("p").attr("class", "warn").text("Smaller CMAs may experience greater quarter-to-quarter fluctuations, so single-quarter rankings should be interpreted with caution.");
+    if (d.avgCases < 3000) el.append("p").attr("class", "warn").text("Small caseload: single-quarter rankings fluctuate more.");
     el.append("h4").text("Difference from Ontario, every quarter (pp)");
     cardSpark(el.append("div").attr("class", "chart spark"), code);
     el.append("h4").text("Difference by pandemic period (pp) and rank · grey = within 2 pp");
@@ -940,7 +930,7 @@
     const iw = w - m.l - m.r, ih = h - m.t - m.b, M = SPARK_MAX();
     const x = d3.scaleTime().domain(d3.extent(DATES)).range([0, iw]);
     const y = d3.scaleLinear().domain([-M, M]).range([ih, 0]);
-    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img")
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("viewBox", `0 0 ${w} ${h}`).attr("role", "img")
       .attr("aria-label", `${NAMES.get(code)}: long-term share minus Ontario's for every quarter, 2003 to 2026`);
     const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`);
     covidBand(g, x, ih, false);
@@ -965,7 +955,7 @@
     const h = p3.length * rh + m.t + m.b, iw = w - m.l - m.r, lblW = 92;
     const M = Math.ceil(d3.max(PERIOD3.flatMap(([id]) => rankedStats(periodById(id).range).map(d => Math.abs(d.diff)))) / 2) * 2;
     const x = d3.scaleLinear().domain([-M, M]).range([0, iw - lblW]);
-    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img")
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("viewBox", `0 0 ${w} ${h}`).attr("role", "img")
       .attr("aria-label", p3.map(p => `${p.lab} the pandemic: ${pp(p.diff)}, rank ${p.rank}`).join("; "));
     const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`);
     p3.forEach((p, i) => {
@@ -1013,7 +1003,7 @@
     g.append("text").attr("class", "lbl").attr("x", iw + 16).attr("y", -26).style("font-size", "11px").text("Share ·");
     g.append("text").attr("class", "lbl").attr("x", iw + 16).attr("y", -13).style("font-size", "11px").text("avg cases");
     const sel = d => d.code === S.cma;
-    const r = g.selectAll("g.r").data(st, d => d.code).join("g").attr("class", "r").attr("transform", d => `translate(0,${y(d.code)})`)
+    const r = g.selectAll("g.r").data(st, d => d.code).join("g").attr("class", "r").attr("data-code", d => d.code).attr("data-name", d => d.name).attr("transform", d => `translate(0,${y(d.code)})`)
       .style("cursor", "pointer").on("click", (e, d) => selectCMA(d.code))
       .on("pointerenter", (e, d) => setHover(d.code))
       .on("pointermove", (e, d) => showTip(e, `<div class="t">${d.name} · ${periodText(S.period)}</div>` +
@@ -1073,7 +1063,7 @@
     g.append("line").attr("x1", 0).attr("x2", iw).attr("y1", y(U.ont)).attr("y2", y(U.ont)).style("stroke", "var(--ont)").style("stroke-width", 1.5);
     const ontLbl = g.append("text").attr("class", "ann").attr("x", 4).attr("y", y(U.ont) - 6).text(`Ontario ${pct(U.ont)}`);
     const ob = ontLbl.node().getBBox();
-    g.append("g").selectAll("circle").data(st, d => d.code).join("circle").attr("class", "f5dot")
+    g.append("g").selectAll("circle").data(st, d => d.code).join("circle").attr("class", "f5dot").attr("data-code", d => d.code).attr("data-name", d => d.name)
       .attr("cx", d => x(d.ur)).attr("cy", d => y(d.share)).attr("r", 5.5);
     // Labels appear for the selected and the hovered CMA. Each takes the first of eight positions that stays in
     // the plot and covers no other dot and not the Ontario label.
