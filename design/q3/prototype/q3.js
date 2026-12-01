@@ -7,7 +7,7 @@
 (() => {
   "use strict";
   const STORY = document.body.dataset.story === "regions";
-  let reliefProgress = 1;
+  let reliefProgress = 1, storyMapWidth = null;
   const DATA = "../../../datasets/ONT-SA/selected/";
   const GEO = "../../../datasets/EXTERNAL/CMA-BOUNDARIES/";
   // UR: Statistics Canada Table 14-10-0459-01 (three-month moving average, seasonally adjusted), see ../data/README.md.
@@ -137,14 +137,16 @@
     if (STORY) {
       window.regionStory = {
         relief(value) { reliefProgress = Math.max(0, Math.min(1, value)); renderMap(); applyHighlight(); },
-        reset() { S.cma = null; S.hover = null; document.body.classList.remove("has-selection"); renderMap(); applyHighlight(); },
+        reset() { S.cma = null; S.hover = null; document.body.classList.remove("has-selection"); applyHighlight(); },
       };
       document.querySelector("#close-region").onclick = () => window.regionStory.reset();
       let mapWidth = 0;
       new ResizeObserver(debounce(() => {
         const width = document.querySelector(".map-column").clientWidth;
         if (Math.abs(width-mapWidth) < 1) return;
-        mapWidth = width; renderMap(); renderCard(); applyHighlight();
+        // The existing SVG scales with its container; rebuilding its geometry here
+        // would change the projection and callout layout after the slide finishes.
+        mapWidth = width; renderCard();
       }, 120)).observe(document.querySelector(".map-column"));
     }
     document.body.dataset.ready = "1";
@@ -691,7 +693,8 @@
     return [cx + s / 2, yf + 17];
   }
   function renderMapShapes() {
-    const w = W("f2map"), n = w < 560, top = S.view === "top", pad = 10;
+    if (STORY && storyMapWidth === null) storyMapWidth = W("f2map");
+    const w = STORY ? storyMapWidth : W("f2map"), n = w < 560, top = S.view === "top", pad = 10;
     if (SHARE_MAX === null) SHARE_MAX = Math.ceil(d3.max(CMA, d => d.share) / 10) * 10;
     const st = rankedStats(S.period.range), by = new Map(st.map(d => [d.code, d]));
     const filled = S.shape === "filled";
