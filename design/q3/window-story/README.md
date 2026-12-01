@@ -1,11 +1,11 @@
-# Q3 · A window into time
+# Q3 · Window story
 
-A separate interactive page based on Q3interaction1.docx. Its final scope is the supplied window opening followed by Figure 1a (duration mix) and Figure 1b (long-term share).
+A standalone page based on Q3interaction1.docx, with a window opening followed by Figure 1a (duration mix) and Figure 1b (long-term share).
 
 Run `python3 serve.py` from the repository root and open `design/q3/window-story/index.html`.
 
-The supplied window image is rendered in registered CSS layers. The city silhouette is clipped from that same image, allowing the interior to fade while the skyline scales and darkens. One click starts a six-second sequence. Sun and moon follow an arc, the research question fades in, and the arc straightens into the measured chart time axis. Skip intro and Replay opening are available. Reduced-motion preferences skip the animated sequence.
+The first click starts the window-to-night sequence. The research question then remains on screen until a second click or keyboard activation. Only then does the arc straighten into the chart time axis. Skip intro and Replay opening are available. Reduced motion preserves the separate question stop without animation.
 
-The charts read the existing Ontario OW CSV directly. They retain the count/share controls, individual duration bands, three period highlights, pandemic band and synchronized quarterly inspection. Keyboard users can use the quarter slider. D3 7.9.0 is bundled with its ISC licence to avoid a runtime CDN dependency.
+The room artwork comes from the supplied document. `window-mask.svg` removes its original window view. The separate transparent skyline is derived with image-assisted background removal from `design/toronto picture/toronto-soft-blush-sunset-sharp-4k.png` on main (3840 × 3149 source; 1385 × 1136 transparent output). This replaces the previous rough polygon cutout.
 
-The opening artwork comes from the supplied document. The city mask is a traced CSS silhouette. Monthly unemployment and regional maps are outside this page's final requested two-chart scope.
+The compact chart panel reads the existing Ontario OW CSV directly. It includes count/share controls, individual duration bands, a highlighted 2009–2019 interval, the pandemic band, and synchronized quarterly tooltips. Focus either chart and use arrow keys, Home or End to inspect quarters. D3 7.9.0 is bundled with its ISC licence.

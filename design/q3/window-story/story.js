@@ -11,8 +11,9 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const format = d3.format(",.0f"), percent = value => d3.format(".1f")(value) + "%";
   const $ = selector => document.querySelector(selector);
-  const chrome = ".chapter-heading, .periods, .story-text, .chart-tools, .chart-figure figcaption, .chart-connection";
-  let rows = [], charts = [], animation = 0, playing = false, generation = 0;
+  const chrome = ".chapter-heading, .chart-tools, .chart-figure figcaption, .reading-note";
+  let rows = [], charts = [], animation = 0, generation = 0;
+  let stage = "window";
   const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const date = (year, month) => new Date(Date.UTC(year, month - 1, 1));
@@ -30,44 +31,18 @@
       rows.sort((a, b) => a.date - b.date);
       if (!rows.length || rows.some(r => !Number.isFinite(r.share))) throw new Error("Invalid duration data");
       state.index = rows.length - 1;
-      $("#quarter").max = rows.length - 1;
-      const last = rows.at(-1);
-      $("#latest").textContent = last.label + " · " + percent(last.share) + " of cases open for 19+ months.";
+
       render();
       document.body.dataset.ready = "true";
     } catch (error) {
       $("#load-error").hidden = false;
-      $("#latest").textContent = "Quarterly data is temporarily unavailable.";
+
       console.error(error);
     }
   }
 
-  function renderStory() {
-    const pair = periods[state.period];
-    const last = rows.at(-1), peak = d3.greatest(rows, r => r.share);
-    if (!pair) {
-      $("#story-text").textContent = "The long-term share peaked at " + percent(peak.share) + " in " + peak.label +
-        ". In " + last.label + " it was " + percent(last.share) + ". Explore any quarter below.";
-      return;
-    }
-    const [a, b] = pair.map(label => rows.find(r => r.label === label));
-    if (state.period === 0) {
-      $("#story-text").textContent = "From " + a.label + " to " + b.label + ", the long-term share rose from " +
-        percent(a.share) + " to " + percent(b.share) + ". Cases open for 19+ months grew from " + format(a.moa19) + " to " + format(b.moa19) + ".";
-    } else if (state.period === 1) {
-      $("#story-text").textContent = "The total caseload fell from " + format(a.cases) + " to " + format(b.cases) +
-        ", while long-term cases changed from " + format(a.moa19) + " to " + format(b.moa19) +
-        ". A smaller denominator helped lift the long-term share to " + percent(b.share) + ". These data alone cannot explain the decline in total cases.";
-    } else {
-      const low = d3.least(rows.filter(r => r.date >= a.date), r => r.share);
-      $("#story-text").textContent = "After " + a.label + ", the long-term share fell to " + percent(low.share) +
-        " in " + low.label + ", then reached " + percent(b.share) + " in " + b.label +
-        ". By then, " + format(b.moa19) + " of " + format(b.cases) + " open cases had lasted 19+ months.";
-    }
-  }
-
   function draw(host, height, domain, tickFormat, label) {
-    const width = host.clientWidth, m = {top: 24, right: 12, bottom: 28, left: 48};
+    const width = host.clientWidth, m = {top: 24, right: host.clientWidth < 600 ? 12 : 100, bottom: 28, left: 48};
     const iw = width - m.left - m.right, ih = height - m.top - m.bottom;
     const x = d3.scaleUtc().domain(d3.extent(rows, r => r.date)).range([0, iw]);
     const y = d3.scaleLinear().domain(domain).nice().range([ih, 0]);
@@ -89,21 +64,33 @@
     const cursor = g.append("g").attr("class", "cursor").attr("pointer-events", "none");
     cursor.append("line").attr("y1", 0).attr("y2", ih).attr("stroke", "#f0eee7").attr("stroke-width", 1).attr("stroke-dasharray", "3 3");
     cursor.append("circle").attr("r", 4).attr("fill", "#f0eee7").attr("stroke", "#101417").attr("stroke-width", 2);
-    const overlay = g.append("rect").attr("width", iw).attr("height", ih).attr("fill", "transparent");
+    const overlay = g.append("rect").attr("width", iw).attr("height", ih).attr("fill", "transparent")
+      .attr("tabindex", 0).attr("role", "slider").attr("aria-label", "Explore quarter, use left and right arrow keys")
+      .attr("aria-valuemin", 0).attr("aria-valuemax", rows.length - 1);
     overlay.on("pointermove pointerdown", event => {
       const [px] = d3.pointer(event, overlay.node());
       state.index = d3.bisector(r => r.date).center(rows, x.invert(px));
       updateReadout();
+      showTooltip(event.clientX, event.clientY);
+    });
+    overlay.on("pointerleave blur", () => { $("#readout").hidden = true; });
+    overlay.on("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      state.index = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 :
+        Math.max(0, Math.min(rows.length - 1, state.index + (event.key === "ArrowRight" ? 1 : -1)));
+      updateReadout();
+      const bounds = host.getBoundingClientRect();
+      showTooltip(bounds.left + m.left + x(rows[state.index].date), bounds.top + 30);
     });
     return {svg, g, marks, x, y, cursor, ih, iw, m};
   }
 
   function render() {
     if (!rows.length) return;
-    renderStory();
     $("#area").replaceChildren(); $("#line").replaceChildren();
     const share = state.mode === "share";
-    const area = draw($("#area"), innerWidth < 700 ? 270 : 310,
+    const area = draw($("#area"), innerWidth < 700 ? 245 : 280,
       [0, share ? 100 : d3.max(rows, r => r.cases)],
       share ? v => v + "%" : v => v === 0 ? "0" : v / 1000 + "k",
       "Ontario open OW cases by duration, 2003 to 2026");
@@ -112,8 +99,17 @@
     area.marks.selectAll("path").data(stacked).join("path").attr("class", "duration-area")
       .attr("fill", s => bands.find(b => b.key === s.key).color).attr("stroke", "#101417").attr("stroke-width", .6)
       .attr("d", d3.area().x(d => area.x(d.data.date)).y0(d => area.y(d[0])).y1(d => area.y(d[1])));
-    $("#area-title").textContent = share ? "The duration mix, as a share of open cases" : "Open cases, by time on assistance";
-    const line = draw($("#line"), innerWidth < 700 ? 190 : 220, [0, 80], v => v + "%", "Share of Ontario OW cases open for 19 months or more");
+    if (innerWidth >= 700) {
+      stacked.forEach(layer => {
+        const last = layer.at(-1);
+        area.marks.append("text").attr("x", area.iw + 8)
+          .attr("y", area.y((last[0] + last[1]) / 2)).attr("dy", ".35em")
+          .attr("fill", "#dce7ee").attr("font-size", 10)
+          .text(bands.find(b => b.key === layer.key).label);
+      });
+    }
+    $("#area-title").textContent = share ? "Share of OW cases by time on assistance, Ontario" : "Number of OW cases by time on assistance, Ontario";
+    const line = draw($("#line"), innerWidth < 700 ? 175 : 185, [0, 80], v => v + "%", "Share of Ontario OW cases open for 19 months or more");
     line.marks.append("path").datum(rows).attr("class", "share-line").attr("fill", "none").attr("stroke", "#bed7f1").attr("stroke-width", 2.5)
       .attr("d", d3.line().x(r => line.x(r.date)).y(r => line.y(r.share)));
     const points = periods[state.period] ? periods[state.period].map(label => rows.find(r => r.label === label)) : [d3.greatest(rows, r => r.share), rows.at(-1)];
@@ -131,15 +127,29 @@
   function updateReadout() {
     const row = rows[state.index];
     if (!row) return;
-    $("#quarter").value = state.index;
-    $("#quarter-label").textContent = row.label;
-    $("#readout").innerHTML = bands.map(b => "<div>" + b.label + "<b>" + format(row[b.key]) + "</b>" + percent(row[b.key] / row.cases * 100) + "</div>").join("") +
-      "<div>All open cases<b>" + format(row.cases) + "</b>Ontario Works</div>";
+
+    $("#readout").innerHTML = "<strong>" + row.label + "</strong>" +
+      bands.map(b => '<div class="row"><span><i style="background:' + b.color + '"></i>' + b.label +
+        '</span><span>' + format(row[b.key]) + " (" + percent(row[b.key] / row.cases * 100) + ")</span></div>").join("") +
+      '<div class="row total"><span>All OW cases</span><span>' + format(row.cases) +
+      '</span></div><small>Long-term share = 19+ months ÷ all OW cases</small>';
+    document.querySelectorAll('[role="slider"]').forEach(el => {
+      el.setAttribute("aria-valuenow", state.index);
+      el.setAttribute("aria-valuetext", row.label + ", long-term share " + percent(row.share));
+    });
     charts.forEach((chart, i) => {
       const value = i === 1 ? row.share : state.mode === "share" ? (state.band ? row[state.band] / row.cases * 100 : 100) : (state.band ? row[state.band] : row.cases);
       chart.cursor.attr("transform", "translate(" + chart.x(row.date) + ",0)");
       chart.cursor.select("circle").attr("cy", chart.y(value));
     });
+  }
+
+  function showTooltip(x, y) {
+    const tip = $("#readout");
+    tip.hidden = false;
+    const bounds = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(innerWidth - bounds.width - 8, x + 16)) + "px";
+    tip.style.top = Math.max(8, Math.min(innerHeight - bounds.height - 8, y + 16)) + "px";
   }
 
   bands.forEach(b => {
@@ -158,102 +168,144 @@
     document.querySelectorAll("[data-mode]").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
     render();
   }));
-  document.querySelectorAll("[data-period]").forEach(button => button.addEventListener("click", () => {
-    state.period = +button.dataset.period;
-    document.querySelectorAll("[data-period]").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+  $("#show-all").addEventListener("click", () => {
+    state.band = null;
+    document.querySelectorAll("#legend button").forEach(el => el.setAttribute("aria-pressed", "false"));
     render();
-  }));
-  $("#quarter").addEventListener("input", event => { state.index = +event.target.value; updateReadout(); });
+  });
   $("#retry").addEventListener("click", load);
   new ResizeObserver(() => render()).observe($("#area"));
+
+  function setStage(next) {
+    stage = next;
+    $("#intro").dataset.stage = next;
+  }
 
   function finish() {
     cancelAnimationFrame(animation);
     generation++;
-    playing = false;
+    setStage("charts");
     $("#intro").hidden = true;
     $("#analysis").inert = false;
     $("#analysis").style.opacity = "1";
     document.body.classList.add("entered");
     document.querySelectorAll(".data-marks").forEach(el => el.style.clipPath = "");
     document.querySelectorAll(chrome).forEach(el => el.style.opacity = "");
+    scrollTo({top: 0, behavior: "instant"});
     $("#chapter-title").focus({preventScroll: true});
   }
 
-  function play() {
-    if (playing) return;
-    if (reduced.matches) { finish(); return; }
-    playing = true;
+  function drawOrbit(morph = 0) {
+    const rect = $("#area").getBoundingClientRect(), chart = charts[0];
+    const y = chart ? rect.top + chart.m.top + chart.ih : innerHeight * .75;
+    const x = rect.left + (chart ? chart.m.left : 48);
+    const width = chart ? chart.iw : Math.max(1, rect.width - 60);
+    const points = d3.range(61).map(i => {
+      const u = i / 60;
+      return [(1 - morph) * innerWidth * (.08 + .84 * u) + morph * (x + width * u),
+        (1 - morph) * innerHeight * (.62 - .53 * Math.sin(u * Math.PI)) + morph * y];
+    });
+    $("#orbit").setAttribute("d", d3.line()(points));
+  }
+
+  function showQuestion() {
+    cancelAnimationFrame(animation);
+    setStage("question");
+    $(".room").style.opacity = "0";
+    $(".sky").style.background = "#101417";
+    $(".city").style.filter = "brightness(.55)";
+    $("#scene").style.transform = "translate(-50%,-50%) scale(1.45)";
+    $(".sun").style.opacity = "0";
+    $(".moon").style.opacity = "0";
+    $(".question").style.opacity = "1";
+    $(".question").style.transform = "none";
+    $(".sky-track").style.opacity = "1";
+    drawOrbit();
     $("#enter").hidden = true;
+    $("#continue").hidden = false;
+    $("#continue").focus({preventScroll: true});
+  }
+
+  function play() {
+    if (stage !== "window") return;
+    $("#enter").hidden = true;
+    if (reduced.matches) { showQuestion(); return; }
+    setStage("opening");
     const start = performance.now(), token = ++generation;
-    let positioned = false;
     function frame(now) {
       if (token !== generation) return;
-      const t = (now - start) / 1000;
-      const entry = ease(t / 1.2);
+      const t = (now - start) / 1000, entry = ease(t / 1.2);
       $(".room").style.opacity = 1 - entry;
-      $(".opening-copy").style.opacity = 1 - entry;
       $("#scene").style.transform = "translate(-50%,-50%) scale(" + (1 + entry * .45) + ")";
       const dusk = ease((t - 2.1) / 1.1), night = ease((t - 3) / .6);
-      const warm = d3.interpolateRgb("#d1bfb3", "#be7950")(dusk);
-      $(".sky").style.background = d3.interpolateRgb(warm, "#101417")(night);
+      $(".sky").style.background = d3.interpolateRgb(d3.interpolateRgb("#f6cfbc", "#be7950")(dusk), "#101417")(night);
       $(".city").style.filter = "brightness(" + (1 - night * .55) + ")";
       const rise = (selector, phase) => {
-        const u = clamp(phase);
-        const el = $(selector);
+        const u = clamp(phase), el = $(selector);
         el.style.left = (8 + 84 * u) + "%";
         el.style.top = (62 - 53 * Math.sin(u * Math.PI)) + "%";
         el.style.opacity = phase >= 0 && phase <= 1 ? Math.min(1, u * 12, (1 - u) * 12) : 0;
       };
       rise(".sun", (t - 1.2) / 1.6);
       rise(".moon", (t - 2.8) / 1.6);
-      const questionOpacity = ease((t - 3.1) / .5) * (1 - ease((t - 4.5) / .6));
-      $(".question").style.opacity = questionOpacity;
-      $(".question").style.transform = "translateY(" + (20 * (1 - ease((t - 3.1) / .5))) + "px)";
-      const morph = ease((t - 4.2) / 1.3);
-      $("#scene").style.opacity = 1 - ease((t - 4.2) / .7);
-      $("#analysis").style.opacity = ease((t - 4.6) / 1.2);
-      document.querySelectorAll(chrome).forEach(el => el.style.opacity = ease((t - 5.4) / .6));
-      // The same SVG path bends into the first chart's real, measured time axis.
-      if (t >= 4.2 && !positioned) {
-        const bounds = $("#area").getBoundingClientRect();
-        scrollTo({top: Math.max(0, scrollY + bounds.bottom - innerHeight + 80), behavior: "instant"});
-        positioned = true;
-      }
-      const rect = $("#area").getBoundingClientRect();
-      const chart = charts[0];
-      const endY = chart ? rect.top + chart.m.top + chart.ih : innerHeight * .75;
-      const startX = innerWidth * .08, endX = innerWidth * .92;
-      const points = d3.range(61).map(i => {
-        const u = i / 60;
-        const arcY = innerHeight * (.62 - .53 * Math.sin(u * Math.PI));
-        return [(1 - morph) * (startX + (endX - startX) * u) + morph * (rect.left + 48 + Math.max(1, rect.width - 60) * u),
-          arcY * (1 - morph) + endY * morph];
-      });
-      $("#orbit").setAttribute("d", d3.line()(points));
-      $(".sky-track").style.opacity = ease((t - 3.6) / .5) * (1 - ease((t - 5.4) / .6));
-      $("#intro").style.background = "transparent";
-      $(".sky").style.opacity = 1 - ease((t - 4.6) / 1.1);
-      document.querySelectorAll(".data-marks").forEach(el => el.style.clipPath = "inset(" + ((1 - ease((t - 4.9) / 1)) * 100) + "% 0 0 0)");
-      if (t >= 6) finish(); else animation = requestAnimationFrame(frame);
+      $(".question").style.opacity = ease((t - 3.1) / .7);
+      $(".question").style.transform = "translateY(" + (20 * (1 - ease((t - 3.1) / .7))) + "px)";
+      drawOrbit();
+      $(".sky-track").style.opacity = ease((t - 3.6) / .6);
+      if (t >= 4.4) showQuestion();
+      else animation = requestAnimationFrame(frame);
+    }
+    animation = requestAnimationFrame(frame);
+  }
+
+  function continueToCharts() {
+    if (stage !== "question") return;
+    $("#continue").hidden = true;
+    if (reduced.matches) { finish(); return; }
+    setStage("transition");
+    const start = performance.now(), token = ++generation;
+    $("#intro").style.background = "transparent";
+    scrollTo({top: 0, behavior: "instant"});
+    function frame(now) {
+      if (token !== generation) return;
+      const t = (now - start) / 1000;
+      $("#scene").style.opacity = 1 - ease(t / .85);
+      $(".question").style.opacity = 1 - ease(t / .75);
+      $(".sky").style.opacity = 1 - ease((t - .35) / 1.1);
+      $(".sky-track").style.opacity = 1 - ease((t - 1.1) / .7);
+      drawOrbit(ease(t / 1.3));
+      $("#analysis").style.opacity = ease((t - .35) / 1.3);
+      document.querySelectorAll(chrome).forEach(el => el.style.opacity = ease((t - 1.05) / .65));
+      document.querySelectorAll(".data-marks").forEach(el => el.style.clipPath = "inset(" + ((1 - ease((t - .65) / 1.1)) * 100) + "% 0 0 0)");
+      if (t >= 1.8) finish();
+      else animation = requestAnimationFrame(frame);
     }
     animation = requestAnimationFrame(frame);
   }
 
   function replay() {
-    cancelAnimationFrame(animation); generation++; playing = false;
+    cancelAnimationFrame(animation); generation++;
+    setStage("window");
     scrollTo({top: 0, behavior: "instant"});
     document.body.classList.remove("entered");
+    $("#readout").hidden = true;
     $("#analysis").inert = true; $("#analysis").style.opacity = "0";
     $("#intro").hidden = false; $("#intro").removeAttribute("style");
-    ["#scene", ".room", ".city", ".sky", ".opening-copy", ".sun", ".moon", ".question", ".sky-track"].forEach(selector => $(selector).removeAttribute("style"));
+    ["#scene", ".room", ".city", ".sky", ".sun", ".moon", ".question", ".sky-track"].forEach(selector => $(selector).removeAttribute("style"));
     $("#orbit").setAttribute("d", "");
+    $("#continue").hidden = true;
     $("#enter").hidden = false;
     $("#enter").focus({preventScroll: true});
   }
   $("#enter").addEventListener("click", play);
+  $("#continue").addEventListener("click", continueToCharts);
   $("#skip").addEventListener("click", finish);
   $("#replay").addEventListener("click", replay);
-  reduced.addEventListener("change", () => { if (playing && reduced.matches) finish(); });
+  reduced.addEventListener("change", () => {
+    if (!reduced.matches) return;
+    if (stage === "opening") showQuestion();
+    if (stage === "transition") finish();
+  });
+  addEventListener("resize", () => { if (stage === "question") drawOrbit(); });
   load();
 })();
