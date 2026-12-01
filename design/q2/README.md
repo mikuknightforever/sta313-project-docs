@@ -4,6 +4,9 @@
 
 **[打开合并交互版 / Open the combined draft](http://localhost:8000/design/q2/final/)** · [页面源码 / Page source](final/index.html)
 
+2026-12-01 更新，已整合 ruanjin8 的交互优化。方块滚入视野时聚合，可点击 “Replay map assembly” 重播；切换季度时高度平滑变化，桌面端继续滚动时地图淡出并接入七幕故事。手机和减少动态效果模式使用直接的页面衔接。<br>
+Updated December 1, 2026 with ruanjin8’s interaction refinements. Blocks assemble as they enter view, with a replay control, and change height smoothly between quarters. On desktop, the map fades into the seven-scene story. Mobile and reduced-motion layouts use a direct page transition.
+
 ### 1. 等轴测方块地图 / Isometric Block Treemap
 
 比较安省 15 个都会区。底面积表示平均单人无子女案件数，高度表示两个项目的占比差，顶面颜色表示差距比一年前缩小或扩大。<br>
