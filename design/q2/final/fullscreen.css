@@ -18,9 +18,11 @@
   }
   .map-slide #fig1 {
     translate: 0 var(--map-drift, 0px);
+    scale: var(--map-scale, 1);
+    transform-origin: center bottom;
     opacity: var(--map-visibility, 1);
   }
-  .map-slide:focus-within #fig1 { translate: none; opacity: 1; }
+  .map-slide:focus-within #fig1 { translate: none; scale: none; opacity: 1; }
   .page > .story-slide {
     position: relative;
     z-index: 2;
@@ -31,15 +33,21 @@
     opacity: var(--story-visibility, 1);
     translate: 0 var(--story-drift, 0px);
   }
+  .story-slide .sc-graphic {
+    scale: var(--story-width, 1) var(--story-stretch, 1);
+    transform-origin: center bottom;
+  }
   .story-slide:focus-within > * {
     opacity: 1;
     translate: none;
   }
+  .story-slide:focus-within .sc-graphic { scale: none; }
   .story-slide::before {
     content: "";
     position: absolute;
     inset: 0 calc(50% - 50vw);
-    background: linear-gradient(to bottom, transparent, var(--page) 80px);
+    background: var(--page);
+    translate: 0 var(--story-drift, 0px);
     z-index: -1;
     pointer-events: none;
   }
