@@ -7,7 +7,7 @@
 (() => {
   "use strict";
   const STORY = document.body.dataset.story === "regions";
-  let reliefProgress = 1, storyMapWidth = null;
+  let reliefProgress = 1, storyMapWidth = null, storyMapLayout = null;
   const DATA = "../../../datasets/ONT-SA/selected/";
   const GEO = "../../../datasets/EXTERNAL/CMA-BOUNDARIES/";
   // UR: Statistics Canada Table 14-10-0459-01 (three-month moving average, seasonally adjusted), see ../data/README.md.
@@ -326,7 +326,7 @@
   // Linked highlighting across the blocks, Figure 3 and Figure 5 (classes only; no re-render).
   function applyHighlight() {
     const h = S.hover, s = S.cma;
-    if (STORY) d3.selectAll("#f2map .blk").style("opacity", d => s && d.code !== s ? .55 : 1);
+    if (STORY) d3.selectAll("#f2map .blk").style("opacity", 1);
     d3.selectAll("#f2map .sym").classed("hl", d => d.code === h && h !== s).classed("sel", d => d.code === s);
     d3.selectAll("#f2map .maplbl").classed("hl", d => d.code === h).classed("sel", d => d.code === s);
     d3.selectAll("#f2map .hit").attr("aria-pressed", d => String(d.code === s));
@@ -788,8 +788,15 @@
         svg.select(".tbbox").node(), gb.select('g.blk[data-code="595"]').node(),
         tbLabel.node(), svg.select(".tblbl").node(),
       ]) inset.node().appendChild(node);
-      const box = inset.node().getBBox();
-      const mainTop = d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
+      // Once the introduction settles, reserve the same canvas and inset space
+      // for every period. Data heights must not change the geographic framing.
+      const stable = STORY && reliefProgress === 1 ? storyMapLayout : null;
+      const measuredBox = inset.node().getBBox();
+      const box = stable ? stable.box : measuredBox;
+      const mainTop = stable ? stable.mainTop : d3.min(gb.selectAll("g.blk").nodes(), node => node.getBBox().y);
+      if (STORY && reliefProgress === 1 && !storyMapLayout) {
+        storyMapLayout = {box: {x:box.x, y:box.y, width:box.width, height:box.height}, mainTop, tbLabelY: nodes.find(d => d.tb).lx[1]};
+      }
       const keyBottom = top ? 0 : d3.max(svg.selectAll(".ruler, .northa").nodes(),
         node => { const b = node.getBBox(); return b.y + b.height; });
       const insetTop = Math.max(pad + keyBottom, mainTop - box.height - 12);
@@ -818,7 +825,7 @@
       const firstY = mainTop + shift + 12;
       const lastY = Math.max(height - 20, firstY + 6 * labelSize * 3.4);
       [ordered.slice(0, 7), ordered.slice(7)].forEach((side, sideIndex) => {
-        side.sort((a, b) => a.lx[1] - b.lx[1]);
+        side.sort((a, b) => STORY ? Iso.shapeCentre(a, 0, F)[1] - Iso.shapeCentre(b, 0, F)[1] : a.lx[1] - b.lx[1]);
         side.forEach((d, i) => {
           const left = sideIndex === 0, x = left ? -12 : w + 12;
           const y = firstY + i * (lastY - firstY) / (side.length - 1);
@@ -841,7 +848,7 @@
         });
       });
       // The inset label sits beside its block as well.
-      const tx = box.x + box.width + 14, ty = tb.lx[1];
+      const tx = box.x + box.width + 14, ty = STORY && reliefProgress === 1 ? storyMapLayout.tbLabelY : tb.lx[1];
       tbLabel.attr("x", tx).attr("y", ty).attr("text-anchor", "start").style("font-size", labelSize + "px");
       tbLabel.selectAll("tspan").attr("x", tx);
       inset.insert("path", ".maplbl").attr("d", `M${tb.lx}L${tx - 4},${ty}`)
