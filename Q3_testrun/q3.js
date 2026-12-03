@@ -1125,7 +1125,7 @@
   // ---------- UR: Figure 5, unemployment rate × long-term share (same hover / select logic as the blocks) ----------
   function renderF5() {
     if (W("f5a") <= 0) return;
-    document.getElementById("f5aPeriod").textContent = periodPhrase(S.period);
+    document.getElementById("f5aPeriod").textContent = periodText(S.period);
     const U = urStats(S.period.range), host = d3.select("#f5a");
     const note = document.getElementById("f5aNote");
     if (!U.st) {
@@ -1137,8 +1137,8 @@
     const per = ovText(U.ov);
     if (STORY) {
       // Set the Kunjing caption before measuring the remaining chart space.
-      note.textContent = `Each dot is one CMA, using the same ${U.ov.n} quarter${U.ov.n === 1 ? "" : "s"} (${per}) for both measures. Line: Ontario’s long-term share (${pct(U.ont)}). Axes rescale; association is not causation.` +
-        (partial ? ` Earlier quarters are excluded: unemployment data start in ${monthFmt(UR_DATES[0])}.` : "");
+      note.textContent = `Each dot is one CMA. Both measures use the same quarters. Line: Ontario's long-term share. Axes rescale. Association is not causation.` +
+        (partial ? ` Both measures use only ${per}, when unemployment data are available.` : "");
     }
     const m = { t: 28, r: 14, b: 40, l: 46 }, h = n ? 300 : STORY ? Math.max(210, Math.round(host.node().clientHeight)) : 340, iw = w - m.l - m.r, ih = h - m.t - m.b;
     const xe = d3.extent(st, d => d.ur), xp = Math.max(0.3, (xe[1] - xe[0]) * 0.08);
@@ -1220,7 +1220,7 @@
       const on = p.id === S.period.id, v = p.U.rho;
       const row = rows.append("div").attr("class", "rho-row" + (on ? " on" : "")).attr("role", "listitem")
         .attr("aria-label", `${p.lab} the pandemic, ${ovText(p.U.ov)}: Spearman ${sgn2(v)}`);
-      row.append("div").attr("class", "rho-lab").html(`${p.lab} the pandemic<span>${ovText(p.U.ov)}</span>`);
+      row.append("div").attr("class", "rho-lab").html(`${p.lab} pandemic<span>${ovText(p.U.ov)}</span>`);
       row.append("div").attr("class", "rho-val").text(sgn2(v));
             // The bar starts at zero. Position and colour indicate the sign.
       const bar = row.append("div").attr("class", "rho-track").attr("aria-hidden", "true");
@@ -1234,13 +1234,13 @@
     const ax = host.append("div").attr("class", "rho-axis").attr("aria-hidden", "true");
     ["−1", "0", "+1"].forEach(t => ax.append("span").text(t));
         host.append("p").attr("class", "rho-note").text(
-      "+1 = matching ranks; 0 = no rank correlation; −1 = reversed ranks. The three periods are fixed, independent of the selected period above. Unemployment data begin in 2011 Q1."
+      "+1 = matching ranks; 0 = no rank correlation; −1 = reversed ranks. Periods are fixed."
     );
     const sel = urStats(S.period.range);
     if (!PERIOD3.some(([id]) => id === S.period.id) && sel.st)
       host.append("p").attr("class", "rho-note").html(`Selected period (${ovText(sel.ov)}): <b>${sgn2(sel.rho)}</b>.`);
     document.getElementById("f5take").innerHTML = urDirectionChanges(p3)
-      ? "The association changes across periods, so local unemployment alone is not a consistent indicator of which CMAs have higher long-term OW case shares."
+      ? "Unemployment alone does not consistently identify CMAs with higher long-term OW case shares."
       : "The direction is the same in all three periods, but with 15 CMAs this is a loose pattern, not an explanation of which CMAs have higher long-term OW case shares.";
   }
 

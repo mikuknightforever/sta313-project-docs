@@ -63,7 +63,7 @@ figcaption b{color:var(--ink)}
  .chapter{padding:24px 14px}.chapter-heading{gap:10px;align-items:flex-start;margin-bottom:18px}
  .chapter-heading h2{font-size:21px}#replay{font-size:10px;white-space:normal;width:50px;padding:0}
  .chart-tools{gap:8px}.legend{gap:4px}.mode button,.legend button,#show-all{font-size:10px;padding:5px 7px}
- .charts-panel{padding:12px 6px}.reading-note{padding:0 6px;font-size:10px}.axis-note{display:none}
+ .charts-panel{padding:12px 6px}.reading-note{padding:0 6px;font-size:10px}
  .scene{width:180vw}.window-target{left:10%;width:80%;top:25%;height:45%}.window-target span{opacity:1}
  .question{width:86%;right:7%;top:9%;font-size:30px}.orb{width:40px;height:40px}
  .continue-target{padding-bottom:88px}

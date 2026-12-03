@@ -83,7 +83,7 @@
         <div class="seg" id="periodSeg" role="group" aria-label="Period"></div>
         <span class="hint" id="periodNow"></span>
       </div>
-      <p class="strip-label">Drag to select quarters. All linked views update.</p>
+      <p class="strip-label">Drag to select quarters.<span class="linked-views-hint"> All linked views update.</span></p>
       <div class="chart" id="periodStrip"></div>
     </div>
 
@@ -132,13 +132,13 @@
         <div class="scene-content">
     <div class="two-col f5-grid">
       <figure class="fig scatter-figure">
-        <figcaption><b>Figure 5.</b> Unemployment rate and long-term OW case share by CMA, <span id="f5aPeriod">selected period</span></figcaption>
+        <figcaption><b>Figure 5.</b> Unemployment vs. long-term OW share (<span id="f5aPeriod">selected period</span>)</figcaption>
         <div class="chart" id="f5a"></div>
         <p class="note" id="f5aNote"></p>
       </figure>
       <div class="fig stab-panel">
         <h3 class="stab-h stability-title">How stable is the relationship?</h3>
-        <p class="stab-sub">Spearman rank correlation across the 15 CMAs</p>
+        <p class="stab-sub">Spearman's ρ (15 CMAs)</p>
         <div id="f5stab"></div>
         <div class="take-box" role="note"><h4><span class="take-i" aria-hidden="true">i</span>Takeaway</h4><p id="f5take"></p></div>
       </div>

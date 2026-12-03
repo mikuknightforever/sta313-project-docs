@@ -12,7 +12,7 @@
   const headings = [
     "Where is the long-term share higher, and does it last?",
     "Where is the long-term share higher, and does it last?",
-    "Background check: does unemployment align with long-term OW patterns?",
+    "Does unemployment align with long-term OW patterns?",
   ];
   const dock = stage.querySelector(".period-panel");
   const next = document.getElementById("next-scene");
